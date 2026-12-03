@@ -33,6 +33,8 @@ async function getRawClient(): Promise<{ kind: 'pg'; pool: pg.Pool } | { kind: '
       pgPool = new pg.Pool({
         connectionString: env.databaseUrl,
         max: env.isVercel ? 5 : 20,
+        idleTimeoutMillis: 10_000,
+        connectionTimeoutMillis: 10_000,
         ssl: useSsl ? { rejectUnauthorized: false } : undefined,
       });
     }

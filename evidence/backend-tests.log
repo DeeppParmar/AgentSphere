@@ -7,96 +7,96 @@
 > tsc -p tsconfig.json
 
 TAP version 13
-# {"level":30,"time":1796304145260,"pid":7404,"hostname":"Abhishek","requestId":"req-d6e75b9e-803","method":"GET","path":"/api/health","status":200,"durationMs":2}
-# {"level":30,"time":1796304145273,"pid":7404,"hostname":"Abhishek","requestId":"req-4a4ff76c-377","method":"GET","path":"/api/ready","status":200,"durationMs":2}
-# {"level":30,"time":1796304145282,"pid":7404,"hostname":"Abhishek","requestId":"req-dab97026-b1b","method":"GET","path":"/api/metrics","status":200,"durationMs":1}
-# {"level":30,"time":1796304145307,"pid":7404,"hostname":"Abhishek","requestId":"req-6ec4fd88-5f7","method":"GET","path":"/api/openapi.json","status":200,"durationMs":17}
+# {"level":30,"time":1796309570390,"pid":1460,"hostname":"Abhishek","requestId":"req-3df45751-7cb","method":"GET","path":"/api/health","status":200,"durationMs":3}
+# {"level":30,"time":1796309570402,"pid":1460,"hostname":"Abhishek","requestId":"req-75d56a7a-ebb","method":"GET","path":"/api/ready","status":200,"durationMs":2}
+# {"level":30,"time":1796309570409,"pid":1460,"hostname":"Abhishek","requestId":"req-01857989-34b","method":"GET","path":"/api/metrics","status":200,"durationMs":1}
+# {"level":30,"time":1796309570442,"pid":1460,"hostname":"Abhishek","requestId":"req-05195e37-da8","method":"GET","path":"/api/openapi.json","status":200,"durationMs":26}
 # Subtest: AgentSphere API, Security & Orchestration Suite
     # Subtest: health, readiness, metrics, and OpenAPI docs endpoints respond properly
     ok 1 - health, readiness, metrics, and OpenAPI docs endpoints respond properly
       ---
-      duration_ms: 79.8009
+      duration_ms: 79.4958
       type: 'test'
       ...
-# {"level":30,"time":1796304145379,"pid":7404,"hostname":"Abhishek","requestId":"req-8f2eb89a-70e","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":54}
-# {"level":30,"time":1796304145435,"pid":7404,"hostname":"Abhishek","requestId":"req-7c3e9422-ab3","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":49}
-# {"level":30,"time":1796304145494,"pid":7404,"hostname":"Abhishek","requestId":"req-2f80612b-db4","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":50}
-# {"level":30,"time":1796304145550,"pid":7404,"hostname":"Abhishek","requestId":"req-ed2be99f-e42","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":49}
-# {"level":30,"time":1796304145613,"pid":7404,"hostname":"Abhishek","requestId":"req-58998dac-6b8","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":52}
-# {"level":30,"time":1796304145626,"pid":7404,"hostname":"Abhishek","requestId":"req-9c4212e9-211","method":"GET","path":"/api/v1/audit-logs","status":200,"durationMs":7}
-# {"level":30,"time":1796304145635,"pid":7404,"hostname":"Abhishek","requestId":"req-c0b887d2-f42","method":"POST","path":"/api/v1/agents","status":403,"durationMs":2}
-# {"level":30,"time":1796304145643,"pid":7404,"hostname":"Abhishek","requestId":"req-9f4b691d-8a6","method":"POST","path":"/api/v1/prompts/agent/c1111111-1111-4111-8111-111111111111","status":403,"durationMs":1}
-# {"level":30,"time":1796304145650,"pid":7404,"hostname":"Abhishek","requestId":"req-7478f7be-d23","method":"GET","path":"/api/v1/tenants","status":403,"durationMs":1}
-# {"level":30,"time":1796304145659,"pid":7404,"hostname":"Abhishek","requestId":"req-c9f90e7b-f4d","method":"GET","path":"/api/v1/tenants","status":403,"durationMs":2}
-# {"level":30,"time":1796304145666,"pid":7404,"hostname":"Abhishek","requestId":"req-1cf6bb1d-604","method":"GET","path":"/api/v1/tenants","status":200,"durationMs":2}
+# {"level":30,"time":1796309570526,"pid":1460,"hostname":"Abhishek","requestId":"req-cf33c695-5ab","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":55}
+# {"level":30,"time":1796309570581,"pid":1460,"hostname":"Abhishek","requestId":"req-97b10630-ff6","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":48}
+# {"level":30,"time":1796309570636,"pid":1460,"hostname":"Abhishek","requestId":"req-39635d92-d26","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":48}
+# {"level":30,"time":1796309570691,"pid":1460,"hostname":"Abhishek","requestId":"req-544b0773-bb2","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":46}
+# {"level":30,"time":1796309570748,"pid":1460,"hostname":"Abhishek","requestId":"req-b6ab718e-92e","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":49}
+# {"level":30,"time":1796309570760,"pid":1460,"hostname":"Abhishek","requestId":"req-7d62826d-0ad","method":"GET","path":"/api/v1/audit-logs","status":200,"durationMs":5}
+# {"level":30,"time":1796309570769,"pid":1460,"hostname":"Abhishek","requestId":"req-27330c75-0b4","method":"POST","path":"/api/v1/agents","status":403,"durationMs":2}
+# {"level":30,"time":1796309570776,"pid":1460,"hostname":"Abhishek","requestId":"req-6fea98a1-9c0","method":"POST","path":"/api/v1/prompts/agent/c1111111-1111-4111-8111-111111111111","status":403,"durationMs":1}
+# {"level":30,"time":1796309570783,"pid":1460,"hostname":"Abhishek","requestId":"req-340a939c-d74","method":"GET","path":"/api/v1/tenants","status":403,"durationMs":1}
+# {"level":30,"time":1796309570790,"pid":1460,"hostname":"Abhishek","requestId":"req-2df1ab21-f1a","method":"GET","path":"/api/v1/tenants","status":403,"durationMs":1}
+# {"level":30,"time":1796309570798,"pid":1460,"hostname":"Abhishek","requestId":"req-2c8f0ac7-962","method":"GET","path":"/api/v1/tenants","status":200,"durationMs":2}
     # Subtest: enforces RBAC across all 5 user roles
     ok 2 - enforces RBAC across all 5 user roles
       ---
-      duration_ms: 357.195
+      duration_ms: 353.5474
       type: 'test'
       ...
-# {"level":30,"time":1796304145724,"pid":7404,"hostname":"Abhishek","requestId":"req-96824491-34c","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":51}
-# {"level":30,"time":1796304145735,"pid":7404,"hostname":"Abhishek","requestId":"req-72fcd135-aaa","method":"GET","path":"/api/v1/agents","status":403,"durationMs":2}
-# {"level":30,"time":1796304145748,"pid":7404,"hostname":"Abhishek","requestId":"req-16e9900c-9a3","method":"GET","path":"/api/v1/agents/c2222222-2222-4222-8222-222222222222","status":404,"durationMs":6}
-# {"level":30,"time":1796304145786,"pid":7404,"hostname":"Abhishek","requestId":"req-445f7b5e-a26","method":"POST","path":"/api/v1/knowledge/retrieve","status":200,"durationMs":31}
+# {"level":30,"time":1796309570852,"pid":1460,"hostname":"Abhishek","requestId":"req-bafc725e-d25","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":48}
+# {"level":30,"time":1796309570859,"pid":1460,"hostname":"Abhishek","requestId":"req-71e2e472-81c","method":"GET","path":"/api/v1/agents","status":403,"durationMs":2}
+# {"level":30,"time":1796309570869,"pid":1460,"hostname":"Abhishek","requestId":"req-c6f4d8d9-15b","method":"GET","path":"/api/v1/agents/c2222222-2222-4222-8222-222222222222","status":404,"durationMs":4}
+# {"level":30,"time":1796309570908,"pid":1460,"hostname":"Abhishek","requestId":"req-04718bd8-e43","method":"POST","path":"/api/v1/knowledge/retrieve","status":200,"durationMs":33}
     # Subtest: prevents cross-tenant access, spoofing, and cross-tenant knowledge leakage
     ok 3 - prevents cross-tenant access, spoofing, and cross-tenant knowledge leakage
       ---
-      duration_ms: 120.2999
+      duration_ms: 110.2221
       type: 'test'
       ...
-# {"level":30,"time":1796304145847,"pid":7404,"hostname":"Abhishek","requestId":"req-6ff3c309-a48","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":53}
-# {"level":30,"time":1796304145863,"pid":7404,"hostname":"Abhishek","requestId":"req-3c002274-7cb","method":"POST","path":"/api/v1/providers/secrets","status":201,"durationMs":7}
-# {"level":30,"time":1796304145874,"pid":7404,"hostname":"Abhishek","requestId":"req-45438fbb-f43","method":"GET","path":"/api/v1/providers/secrets","status":200,"durationMs":4}
+# {"level":30,"time":1796309570987,"pid":1460,"hostname":"Abhishek","requestId":"req-ccb01216-319","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":70}
+# {"level":30,"time":1796309571004,"pid":1460,"hostname":"Abhishek","requestId":"req-ea12749b-df8","method":"POST","path":"/api/v1/providers/secrets","status":201,"durationMs":10}
+# {"level":30,"time":1796309571018,"pid":1460,"hostname":"Abhishek","requestId":"req-3941da79-d40","method":"GET","path":"/api/v1/providers/secrets","status":200,"durationMs":8}
     # Subtest: encrypts provider secrets and never leaks plaintext keys
     ok 4 - encrypts provider secrets and never leaks plaintext keys
       ---
-      duration_ms: 87.8083
+      duration_ms: 109.0648
       type: 'test'
       ...
-# {"level":30,"time":1796304145937,"pid":7404,"hostname":"Abhishek","requestId":"req-bc6cdf36-82a","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":54}
-# {"level":30,"time":1796304145946,"pid":7404,"hostname":"Abhishek","requestId":"req-904b0ac4-7f9","method":"POST","path":"/api/v1/tools","status":400,"durationMs":2}
-# {"level":30,"time":1796304145953,"pid":7404,"hostname":"Abhishek","requestId":"req-56494faa-55b","method":"POST","path":"/api/v1/providers/webhooks/verify","status":200,"durationMs":2}
-# {"level":30,"time":1796304145961,"pid":7404,"hostname":"Abhishek","requestId":"req-f16ba841-ac3","method":"POST","path":"/api/v1/providers/webhooks/verify","status":401,"durationMs":1}
+# {"level":30,"time":1796309571099,"pid":1460,"hostname":"Abhishek","requestId":"req-680c5627-e51","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":73}
+# {"level":30,"time":1796309571108,"pid":1460,"hostname":"Abhishek","requestId":"req-e7180a0a-fed","method":"POST","path":"/api/v1/tools","status":400,"durationMs":3}
+# {"level":30,"time":1796309571115,"pid":1460,"hostname":"Abhishek","requestId":"req-9b0b09b1-8cc","method":"POST","path":"/api/v1/providers/webhooks/verify","status":200,"durationMs":1}
+# {"level":30,"time":1796309571125,"pid":1460,"hostname":"Abhishek","requestId":"req-136c7b53-ae8","method":"POST","path":"/api/v1/providers/webhooks/verify","status":401,"durationMs":3}
     # Subtest: blocks SSRF webhook URLs and verifies HMAC webhook signatures
     ok 5 - blocks SSRF webhook URLs and verifies HMAC webhook signatures
       ---
-      duration_ms: 85.849
+      duration_ms: 107.1384
       type: 'test'
       ...
-# {"level":30,"time":1796304146016,"pid":7404,"hostname":"Abhishek","requestId":"req-32a274ef-eae","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":49}
-# {"level":30,"time":1796304146025,"pid":7404,"hostname":"Abhishek","requestId":"req-19d24934-157","method":"POST","path":"/api/v1/executions","status":400,"durationMs":4}
-# {"level":30,"time":1796304146057,"pid":7404,"hostname":"Abhishek","requestId":"req-314c5ccf-2a2","method":"POST","path":"/api/v1/executions","status":201,"durationMs":23}
-# {"level":30,"time":1796304146083,"pid":7404,"hostname":"Abhishek","requestId":"req-90c34a6a-4c2","method":"POST","path":"/api/v1/executions","status":201,"durationMs":17}
-# {"level":30,"time":1796304146110,"pid":7404,"hostname":"Abhishek","requestId":"req-fed3a6ba-571","method":"POST","path":"/api/v1/executions","status":201,"durationMs":19}
-# {"level":30,"time":1796304146141,"pid":7404,"hostname":"Abhishek","requestId":"req-365adc59-9d3","method":"POST","path":"/api/v1/executions","status":201,"durationMs":24}
-# {"level":30,"time":1796304146153,"pid":7404,"hostname":"Abhishek","requestId":"req-1ef358a5-88e","method":"GET","path":"/api/v1/approvals?status=pending","status":200,"durationMs":4}
-# {"level":30,"time":1796304146171,"pid":7404,"hostname":"Abhishek","requestId":"req-384f6a06-449","method":"POST","path":"/api/v1/approvals/3d8f9116-92a7-4bfb-bd7d-b654b4f835f0/decision","status":200,"durationMs":9}
-# {"level":30,"time":1796304146185,"pid":7404,"hostname":"Abhishek","requestId":"req-9e0b6c73-e2c","method":"GET","path":"/api/v1/executions/77f3048d-9407-4648-a0ab-6ba32bafca4e","status":200,"durationMs":6}
+# {"level":30,"time":1796309571203,"pid":1460,"hostname":"Abhishek","requestId":"req-f8080e9b-e10","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":71}
+# {"level":30,"time":1796309571218,"pid":1460,"hostname":"Abhishek","requestId":"req-128aa2e8-399","method":"POST","path":"/api/v1/executions","status":400,"durationMs":9}
+# {"level":30,"time":1796309571275,"pid":1460,"hostname":"Abhishek","requestId":"req-f26f2038-1d9","method":"POST","path":"/api/v1/executions","status":201,"durationMs":51}
+# {"level":30,"time":1796309571326,"pid":1460,"hostname":"Abhishek","requestId":"req-e5f26029-481","method":"POST","path":"/api/v1/executions","status":201,"durationMs":42}
+# {"level":30,"time":1796309571389,"pid":1460,"hostname":"Abhishek","requestId":"req-f1970e7d-1dd","method":"POST","path":"/api/v1/executions","status":201,"durationMs":52}
+# {"level":30,"time":1796309571449,"pid":1460,"hostname":"Abhishek","requestId":"req-a8df8bc0-87b","method":"POST","path":"/api/v1/executions","status":201,"durationMs":50}
+# {"level":30,"time":1796309571466,"pid":1460,"hostname":"Abhishek","requestId":"req-8213645d-399","method":"GET","path":"/api/v1/approvals?status=pending","status":200,"durationMs":9}
+# {"level":30,"time":1796309571493,"pid":1460,"hostname":"Abhishek","requestId":"req-a89240f1-1cd","method":"POST","path":"/api/v1/approvals/dc7bf7f9-85db-4e2e-b0ac-98b16d8ffff4/decision","status":200,"durationMs":18}
+# {"level":30,"time":1796309571513,"pid":1460,"hostname":"Abhishek","requestId":"req-ddf28607-50f","method":"GET","path":"/api/v1/executions/5b3d02ff-d313-495b-8da9-c0688149813d","status":200,"durationMs":12}
     # Subtest: enforces prompt injection defense, allowlists, schema validation, loops, and human approval pause/resume
     ok 6 - enforces prompt injection defense, allowlists, schema validation, loops, and human approval pause/resume
       ---
-      duration_ms: 225.9165
+      duration_ms: 388.5069
       type: 'test'
       ...
-# {"level":30,"time":1796304146240,"pid":7404,"hostname":"Abhishek","requestId":"req-b86805c9-4c9","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":47}
-# {"level":30,"time":1796304146294,"pid":7404,"hostname":"Abhishek","requestId":"req-c9a4729f-aab","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":47}
-# {"level":30,"time":1796304146321,"pid":7404,"hostname":"Abhishek","requestId":"req-c3b562ca-2a3","method":"POST","path":"/api/v1/executions","status":201,"durationMs":18}
-# {"level":30,"time":1796304146336,"pid":7404,"hostname":"Abhishek","requestId":"req-bf6d9d90-a0a","method":"POST","path":"/api/v1/knowledge/documents","status":201,"durationMs":7}
-# {"level":30,"time":1796304146354,"pid":7404,"hostname":"Abhishek","requestId":"req-5b885d5c-16b","method":"POST","path":"/api/v1/knowledge/documents/91fa9ae7-af5d-47a4-b66e-0c173038bffc/reindex","status":200,"durationMs":9}
-# {"level":30,"time":1796304146365,"pid":7404,"hostname":"Abhishek","requestId":"req-a5e7187e-984","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":4}
-# {"level":30,"time":1796304146375,"pid":7404,"hostname":"Abhishek","requestId":"req-a4cd9b45-b3d","method":"POST","path":"/api/v1/executions","status":429,"durationMs":4}
-# {"level":30,"time":1796304146386,"pid":7404,"hostname":"Abhishek","requestId":"req-f632211a-141","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":4}
+# {"level":30,"time":1796309571586,"pid":1460,"hostname":"Abhishek","requestId":"req-069a210e-e4f","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":66}
+# {"level":30,"time":1796309571659,"pid":1460,"hostname":"Abhishek","requestId":"req-e17bcec1-6bc","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":67}
+# {"level":30,"time":1796309571700,"pid":1460,"hostname":"Abhishek","requestId":"req-dc2012b3-b07","method":"POST","path":"/api/v1/executions","status":201,"durationMs":33}
+# {"level":30,"time":1796309571720,"pid":1460,"hostname":"Abhishek","requestId":"req-7ee2bd9e-b79","method":"POST","path":"/api/v1/knowledge/documents","status":201,"durationMs":12}
+# {"level":30,"time":1796309571744,"pid":1460,"hostname":"Abhishek","requestId":"req-c6184279-ff3","method":"POST","path":"/api/v1/knowledge/documents/bf28cad0-e9eb-4529-ba6b-3fa187777cbf/reindex","status":200,"durationMs":17}
+# {"level":30,"time":1796309571759,"pid":1460,"hostname":"Abhishek","requestId":"req-467a667d-220","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":7}
+# {"level":30,"time":1796309571775,"pid":1460,"hostname":"Abhishek","requestId":"req-f0352333-506","method":"POST","path":"/api/v1/executions","status":429,"durationMs":9}
+# {"level":30,"time":1796309571788,"pid":1460,"hostname":"Abhishek","requestId":"req-5defdde8-5b8","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":6}
     # Subtest: supports provider outage fallback, document ingestion + reindex, and token quota limits
     ok 7 - supports provider outage fallback, document ingestion + reindex, and token quota limits
       ---
-      duration_ms: 199.1533
+      duration_ms: 274.1747
       type: 'test'
       ...
     1..7
 ok 1 - AgentSphere API, Security & Orchestration Suite
   ---
-  duration_ms: 2126.8252
+  duration_ms: 2608.827
   type: 'suite'
   ...
 1..1
@@ -107,4 +107,4 @@ ok 1 - AgentSphere API, Security & Orchestration Suite
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 2800.2921
+# duration_ms 3990.7536
