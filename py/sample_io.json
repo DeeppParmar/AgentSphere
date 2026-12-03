@@ -1,0 +1,19 @@
+{
+  "document_input": {
+    "filename": "warranty-policy.md",
+    "mime_type": "text/markdown",
+    "raw_content": "# Northstar Warranty Policy\n\nSection 1: Standard hardware units are eligible for a full replacement within 30 calendar days of delivery when accompanied by order verification.\n\nSection 2: Priority enterprise SLA credits exceeding $100 require explicit human approval from an Organization Owner or Workflow Operator prior to ticket creation in CRM.\n\nSection 3: Cross-tenant queries or unverified external webhooks are strictly prohibited by platform safety controls.",
+    "chunk_size": 220,
+    "chunk_overlap": 40,
+    "metadata": {
+      "department": "customer_ops"
+    }
+  },
+  "gateway_input": {
+    "provider": "mock-primary",
+    "model": "gpt-4o-mini",
+    "system_prompt": "Answer using verified policy snippets only.",
+    "user_prompt": "Open a $150 SLA credit ticket for order ORD-4021",
+    "available_tools": ["search_knowledge", "lookup_order_status", "create_support_ticket"]
+  }
+}
