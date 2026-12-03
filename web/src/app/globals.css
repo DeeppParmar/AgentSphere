@@ -1,0 +1,31 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-paper: #faf9f6;
+  --bg-surface: #ffffff;
+  --bg-raised: #f3f1ec;
+  --ink-primary: #18181b;
+  --ink-secondary: #4b4b53;
+  --ink-muted: #5f5f67;
+  --hairline: rgba(24, 24, 27, 0.08);
+  --accent: #0f766e;
+  --accent-hover: #0d5f58;
+}
+
+body {
+  background-color: var(--bg-paper);
+  color: var(--ink-primary);
+  font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Calm ease-out transition curve per unslop tokens */
+.ease-craft {
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
