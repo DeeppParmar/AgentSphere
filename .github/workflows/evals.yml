@@ -1,0 +1,28 @@
+name: Prompt Regression Evals & Deploy Gate
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'backend/**'
+      - 'py/**'
+      - 'db/migrations/**'
+
+jobs:
+  prompt-and-schema-evals:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run Python gateway evaluations
+        run: pip install -r py/requirements.txt && cd py && pytest -q
+      - name: Run Capstone and Incident simulation gate
+        env:
+          NODE_ENV: test
+          PY_LOCAL_FALLBACK: '1'
+        run: cd backend && npm ci && npm run build && node dist/scripts/capstone.js && node dist/scripts/incident-sim.js

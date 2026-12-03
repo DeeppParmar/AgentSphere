@@ -1,0 +1,226 @@
+openapi: 3.1.0
+info:
+  title: AgentSphere Platform API
+  version: 1.0.0
+  description: Multi-tenant AI Agent, Knowledge & Workflow Automation Platform REST API (Project 09).
+servers:
+  - url: http://localhost:4000
+    description: Local Express API
+  - url: http://localhost:3000
+    description: Next.js / Vercel Serverless unified origin
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    apiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+security:
+  - bearerAuth: []
+  - apiKeyAuth: []
+paths:
+  /api/health:
+    get:
+      summary: Liveness check
+      security: []
+      responses:
+        '200': { description: API is alive }
+  /api/ready:
+    get:
+      summary: Readiness check including PostgreSQL connectivity
+      security: []
+      responses:
+        '200': { description: Ready to serve requests }
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+                tenantSlug: { type: string }
+      responses:
+        '200': { description: Access token, user permissions, and active organization }
+        '401': { description: Invalid credentials }
+  /api/v1/auth/refresh:
+    post:
+      summary: Rotate refresh cookie and issue a fresh access token
+      security: []
+      responses:
+        '200': { description: New access token }
+        '401': { description: Refresh token missing or revoked }
+  /api/v1/agents:
+    get:
+      summary: List agents scoped to current organization
+      responses:
+        '200': { description: Paginated agents list }
+    post:
+      summary: Create a new AI agent with initial v1 prompt and workflow graph
+      responses:
+        '201': { description: Created agent }
+  /api/v1/agents/{id}/tools:
+    put:
+      summary: Update tool allowlist for an agent
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Tool permissions updated }
+  /api/v1/prompts/agent/{agentId}:
+    get:
+      summary: List prompt versions for an agent
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Prompt version history }
+    post:
+      summary: Create a new prompt version
+      parameters:
+        - name: agentId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '201': { description: Prompt version created }
+  /api/v1/tools:
+    get:
+      summary: List registered tools and JSON schemas
+      responses:
+        '200': { description: Registered tools }
+    post:
+      summary: Register a new tool with JSON schema and risk level
+      responses:
+        '201': { description: Tool registered }
+  /api/v1/knowledge/documents:
+    get:
+      summary: List indexed knowledge documents for current organization
+      responses:
+        '200': { description: Paginated documents }
+    post:
+      summary: Ingest and chunk a knowledge document via FastAPI pipeline
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      responses:
+        '201': { description: Document indexed }
+  /api/v1/knowledge/documents/{id}/reindex:
+    post:
+      summary: Repeatable re-indexing of an existing document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Re-indexed document }
+  /api/v1/knowledge/retrieve:
+    post:
+      summary: Tenant-isolated hybrid vector + keyword retrieval
+      responses:
+        '200': { description: Ranked matching chunks from current tenant only }
+  /api/v1/executions:
+    get:
+      summary: List agent executions
+      responses:
+        '200': { description: Execution runs }
+    post:
+      summary: Run a bounded multi-step agent workflow execution
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          schema: { type: string }
+      responses:
+        '201': { description: Execution completed or paused for human approval }
+        '400': { description: Prompt injection or invalid input blocked }
+        '429': { description: Daily or monthly token/cost quota exceeded }
+  /api/v1/executions/{id}/stream:
+    get:
+      summary: Server-Sent Events stream of execution steps and final output
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: SSE event stream }
+  /api/v1/executions/{id}/cancel:
+    post:
+      summary: Cancel a running or waiting_approval execution
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Execution cancelled }
+  /api/v1/approvals:
+    get:
+      summary: List pending and historical human approval requests
+      responses:
+        '200': { description: Approval queue }
+  /api/v1/approvals/{id}/decision:
+    post:
+      summary: Approve or reject a paused tool execution
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { description: Decision recorded and execution resumed or cancelled }
+  /api/v1/providers/health:
+    get:
+      summary: Check FastAPI model provider gateway health
+      responses:
+        '200': { description: Provider health statuses }
+  /api/v1/providers/secrets:
+    get:
+      summary: List masked encrypted provider credentials
+      responses:
+        '200': { description: Masked provider secrets }
+    post:
+      summary: Encrypt and store a provider API key using AES-256-GCM
+      responses:
+        '201': { description: Secret stored }
+  /api/v1/usage/summary:
+    get:
+      summary: Usage quotas, daily series, and active approval count
+      responses:
+        '200': { description: Usage summary }
+  /api/v1/usage/billing/invoices:
+    get:
+      summary: List simulated monthly billing invoices
+      responses:
+        '200': { description: Simulated invoices }
+  /api/v1/audit-logs:
+    get:
+      summary: Read immutable tenant audit logs
+      responses:
+        '200': { description: Audit log entries }

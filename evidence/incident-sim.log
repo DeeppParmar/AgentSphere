@@ -1,0 +1,10 @@
+{"level":30,"time":1796304149730,"pid":16008,"hostname":"Abhishek","requestId":"req-36b1cc9a-06b","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":53}
+{"level":30,"time":1796304149782,"pid":16008,"hostname":"Abhishek","requestId":"req-002358c2-624","method":"POST","path":"/api/v1/executions","status":201,"durationMs":41}
+{"level":30,"time":1796304149795,"pid":16008,"hostname":"Abhishek","requestId":"req-49584ff3-c0e","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":5}
+{"level":30,"time":1796304149809,"pid":16008,"hostname":"Abhishek","requestId":"req-25144e0d-60a","method":"POST","path":"/api/v1/executions","status":429,"durationMs":5}
+{"level":30,"time":1796304149821,"pid":16008,"hostname":"Abhishek","requestId":"req-f7dddb69-7ac","method":"PATCH","path":"/api/v1/tenants/current","status":200,"durationMs":4}
+{"level":30,"time":1796304149846,"pid":16008,"hostname":"Abhishek","requestId":"req-5b74b678-2e9","method":"POST","path":"/api/v1/executions","status":201,"durationMs":17}
+{"level":30,"time":1796304149872,"pid":16008,"hostname":"Abhishek","requestId":"req-2b7e09f0-fca","method":"POST","path":"/api/v1/executions","status":201,"durationMs":17}
+{"level":30,"time":1796304149886,"pid":16008,"hostname":"Abhishek","requestId":"req-e6ee1d2d-f5b","method":"POST","path":"/api/v1/knowledge/retrieve","status":200,"durationMs":5}
+{"level":30,"time":1796304149910,"pid":16008,"hostname":"Abhishek","requestId":"req-0e33d1f1-553","method":"POST","path":"/api/v1/executions","status":201,"durationMs":15}
+{"incidentSimulation":"PASS","scenariosVerified":["1_token_cost_spike_quota_429","2_runaway_agent_loop_guard","3_provider_outage_fallback","4_cross_tenant_retrieval_isolated","5_malformed_and_unauthorized_tool_blocked"]}

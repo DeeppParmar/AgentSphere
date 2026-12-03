@@ -1,0 +1,8 @@
+{"level":30,"time":1796304148006,"pid":25228,"hostname":"Abhishek","requestId":"req-4199e710-659","method":"POST","path":"/api/v1/auth/login","status":200,"durationMs":53}
+{"level":30,"time":1796304148039,"pid":25228,"hostname":"Abhishek","requestId":"req-5766c173-f85","method":"POST","path":"/api/v1/knowledge/retrieve","status":200,"durationMs":23}
+{"level":30,"time":1796304148070,"pid":25228,"hostname":"Abhishek","requestId":"req-42cf204c-2b4","method":"POST","path":"/api/v1/executions","status":201,"durationMs":22}
+{"level":30,"time":1796304148101,"pid":25228,"hostname":"Abhishek","requestId":"req-56f3d995-572","method":"POST","path":"/api/v1/executions","status":201,"durationMs":21}
+{"level":30,"time":1796304148117,"pid":25228,"hostname":"Abhishek","requestId":"req-c69cd3e5-04c","method":"GET","path":"/api/v1/approvals?status=pending","status":200,"durationMs":5}
+{"level":30,"time":1796304148137,"pid":25228,"hostname":"Abhishek","requestId":"req-cad37165-1d1","method":"POST","path":"/api/v1/approvals/12a9a9eb-929e-4666-8290-1741a6e28652/decision","status":200,"durationMs":10}
+{"level":30,"time":1796304148150,"pid":25228,"hostname":"Abhishek","requestId":"req-320cc880-962","method":"GET","path":"/api/v1/executions/48eb2a1a-2615-49ac-87ad-8d1761186d75","status":200,"durationMs":6}
+{"capstone":"PASS","checks":["cross_tenant_knowledge_isolation","unauthorized_tool_blocked","human_approval_pause_and_resume","idempotent_tool_execution"],"executionId":"48eb2a1a-2615-49ac-87ad-8d1761186d75"}

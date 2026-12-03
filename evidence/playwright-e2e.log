@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 e2e\agentsphere.spec.ts:5:3 › AgentSphere Full-Stack Serverless E2E & Accessibility › renders login, switches roles, interacts with workflow graph, runs execution, approves action, and passes axe audit (5.2s)
+
+  1 passed (6.0s)

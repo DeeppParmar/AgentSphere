@@ -1,0 +1,20 @@
+C:\Users\Abhi\AppData\Roaming\Python\Python313\site-packages\pytest_asyncio\plugin.py:299: PytestDeprecationWarning: The configuration option "asyncio_default_fixture_loop_scope" is unset.
+The event loop scope for asynchronous fixtures will default to the "fixture" caching scope. Future versions of pytest-asyncio will default the loop scope for asynchronous fixtures to "function" scope. Set the default fixture loop scope explicitly in order to avoid unexpected behavior in the future. Valid fixture loop scopes are: "function", "class", "module", "package", "session"
+
+  warnings.warn(PytestDeprecationWarning(_DEFAULT_FIXTURE_LOOP_SCOPE_UNSET))
+============================= test session starts =============================
+platform win32 -- Python 3.13.5, pytest-8.3.4, pluggy-1.6.0 -- C:\Program Files\Python313\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Abhi\Downloads\New folder\agentsphere\py
+plugins: anyio-4.12.1, langsmith-0.14.17, asyncio-1.4.0, cov-6.0.0
+asyncio: mode=Mode.STRICT, debug=False, asyncio_default_fixture_loop_scope=None, asyncio_default_test_loop_scope=function
+collecting ... collected 6 items
+
+tests/test_py_service.py::test_health_and_providers PASSED               [ 16%]
+tests/test_py_service.py::test_extract_chunk_and_repeatable_reindex PASSED [ 33%]
+tests/test_py_service.py::test_invalid_document_type_rejected PASSED     [ 50%]
+tests/test_py_service.py::test_retrieval_ranking PASSED                  [ 66%]
+tests/test_py_service.py::test_gateway_fallback_on_provider_outage PASSED [ 83%]
+tests/test_py_service.py::test_gateway_streaming PASSED                  [100%]
+
+============================== 6 passed in 0.75s ==============================
