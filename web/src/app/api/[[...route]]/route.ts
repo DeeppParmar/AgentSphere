@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
+export const maxDuration = 30;
 
 type ExpressHandler = (req: unknown, res: unknown, next: (e?: unknown) => void) => void;
 let cachedApp: ExpressHandler | null = null;
