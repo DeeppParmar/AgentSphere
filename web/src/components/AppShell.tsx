@@ -18,48 +18,76 @@ import {
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
-import { ROLE_LABELS, useAuth } from '@/lib/auth';
+import { AccessRestricted } from '@/components/UxFeedback';
+import { ROLE_LABELS, useAuth, type UserRole } from '@/lib/auth';
 
 interface NavItem {
   href: string;
   label: string;
   hint: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  roles: UserRole[];
   requiredAny?: string[];
+  roleLabels?: Partial<Record<UserRole, string>>;
 }
+
+const ALL_USER_ROLES: UserRole[] = [
+  'platform_admin',
+  'organization_owner',
+  'ai_builder',
+  'workflow_operator',
+  'auditor',
+];
 
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
     title: 'Workspace',
     items: [
-      { href: '/dashboard', label: 'Overview', hint: 'Usage & recent activity', icon: LayoutDashboard },
+      {
+        href: '/dashboard',
+        label: 'Overview',
+        hint: 'Your role-focused home view',
+        icon: LayoutDashboard,
+        roles: ALL_USER_ROLES,
+        roleLabels: {
+          platform_admin: 'Platform Control',
+          organization_owner: 'Executive Overview',
+          ai_builder: 'Engineering Studio',
+          workflow_operator: 'Operations Desk',
+          auditor: 'Compliance Overview',
+        },
+      },
       {
         href: '/agents',
         label: 'Agents & Workflows',
         hint: 'Design & run AI assistants',
         icon: Bot,
-        requiredAny: ['agents:read'],
+        roles: ['organization_owner', 'ai_builder'],
+        requiredAny: ['agents:write'],
       },
       {
         href: '/prompts',
         label: 'Prompt Versions',
         hint: 'AI rules & history',
         icon: FileCode2,
-        requiredAny: ['agents:read'],
+        roles: ['organization_owner', 'ai_builder'],
+        requiredAny: ['prompts:write'],
       },
       {
         href: '/tools',
         label: 'Tool Registry',
         hint: 'Allowed actions & safety',
         icon: Wrench,
-        requiredAny: ['agents:read'],
+        roles: ['organization_owner', 'ai_builder'],
+        requiredAny: ['tools:write'],
       },
       {
         href: '/knowledge',
         label: 'Knowledge Library',
         hint: 'Private company docs',
         icon: BookOpen,
-        requiredAny: ['agents:read'],
+        roles: ['organization_owner', 'ai_builder'],
+        requiredAny: ['knowledge:write'],
       },
     ],
   },
@@ -71,6 +99,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
         label: 'Execution Traces',
         hint: 'Step-by-step run history',
         icon: Activity,
+        roles: ['organization_owner', 'ai_builder', 'workflow_operator', 'auditor'],
         requiredAny: ['executions:read'],
       },
       {
@@ -78,14 +107,20 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
         label: 'Human Approvals',
         hint: 'Review paused actions',
         icon: ShieldCheck,
-        requiredAny: ['executions:read'],
+        roles: ['organization_owner', 'workflow_operator'],
+        requiredAny: ['approvals:decide'],
       },
       {
         href: '/usage',
         label: 'Usage & Billing',
         hint: 'Budgets & limits',
         icon: CreditCard,
+        roles: ['platform_admin', 'organization_owner', 'auditor'],
         requiredAny: ['usage:read'],
+        roleLabels: {
+          platform_admin: 'Quota Oversight',
+          auditor: 'Usage Review',
+        },
       },
     ],
   },
@@ -97,6 +132,7 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
         label: 'Providers & Safety',
         hint: 'AI engines & key vault',
         icon: ShieldAlert,
+        roles: ['organization_owner', 'ai_builder'],
         requiredAny: ['secrets:read'],
       },
       {
@@ -104,11 +140,28 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
         label: 'Organization & Roles',
         hint: 'Team permissions & logs',
         icon: Users,
+        roles: ['platform_admin', 'organization_owner', 'auditor'],
         requiredAny: ['members:read', 'members:manage', 'audit:read', 'tenants:manage'],
       },
     ],
   },
 ];
+
+export function isRouteAllowedForRole(role: UserRole, pathname: string): boolean {
+  const matched = NAV_GROUPS.flatMap((g) => g.items).find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  if (!matched) return true;
+  return matched.roles.includes(role);
+}
+
+function allowedRolesSummary(pathname: string): string {
+  const matched = NAV_GROUPS.flatMap((g) => g.items).find(
+    (item) => pathname === item.href || pathname.startsWith(`${item.href}/`)
+  );
+  if (!matched) return 'Authorized workspace roles';
+  return matched.roles.map((r) => ROLE_LABELS[r].label).join(', ');
+}
 
 const ROLE_SCOPE_BADGE: Record<string, string> = {
   platform_admin: 'Tier 5 · Platform governance',
@@ -139,11 +192,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   const roleInfo = ROLE_LABELS[user.role];
+  const routeAllowed = isRouteAllowedForRole(user.role, pathname);
 
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
-      (item) => !item.requiredAny || item.requiredAny.some((perm) => can(perm))
+      (item) =>
+        item.roles.includes(user.role) &&
+        (!item.requiredAny || item.requiredAny.some((perm) => can(perm)))
     ),
   })).filter((group) => group.items.length > 0);
 
@@ -160,8 +216,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <div className="mb-4 rounded-xl border border-black/[0.08] bg-raised px-3 py-2.5">
-          <div className="text-[11px] font-medium uppercase tracking-wide text-secondary">Organization</div>
-          <div className="truncate text-[13px] font-semibold text-ink">{tenant?.name ?? 'Workspace'}</div>
+          <div className="text-[11px] font-medium uppercase tracking-wide text-secondary">
+            {user.role === 'platform_admin' ? 'Platform Governance' : 'Organization'}
+          </div>
+          <div className="truncate text-[13px] font-semibold text-ink">
+            {user.role === 'platform_admin' ? 'All Company Workspaces' : (tenant?.name ?? 'Workspace')}
+          </div>
           <div className="mt-1.5 flex items-center justify-between gap-1.5 text-xs">
             <span className="inline-flex items-center gap-1.5 font-medium text-accent">
               <span className="h-1.5 w-1.5 rounded-full bg-accent" />
@@ -181,6 +241,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 {group.items.map((item) => {
                   const Icon = item.icon;
                   const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+                  const displayLabel = item.roleLabels?.[user.role] ?? item.label;
                   return (
                     <Link
                       key={item.href}
@@ -199,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                           strokeWidth={1.5}
                         />
                       </span>
-                      <span className="truncate">{item.label}</span>
+                      <span className="truncate">{displayLabel}</span>
                     </Link>
                   );
                 })}
@@ -261,7 +322,27 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {sidebarContent}
         </aside>
         <main className="min-w-0 flex-1">
-          <div className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">{children}</div>
+          <div className="mx-auto max-w-[1440px] px-6 py-6 lg:px-8 lg:py-8">
+            {routeAllowed ? (
+              children
+            ) : (
+              <div className="space-y-4">
+                <AccessRestricted
+                  title="Outside your role workspace"
+                  reason={`Your signed-in role (${roleInfo.label}) only displays tools and controls required for your responsibilities.`}
+                  allowedRoles={allowedRolesSummary(pathname)}
+                />
+                <div className="text-center">
+                  <Link
+                    href="/dashboard"
+                    className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover"
+                  >
+                    Return to my role overview
+                  </Link>
+                </div>
+              </div>
+            )}
+          </div>
         </main>
       </div>
     </div>

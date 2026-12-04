@@ -1,3 +1,4 @@
+import type { UserRole } from '@/lib/auth';
 import type { SectionGuideConfig } from './UxFeedback';
 
 export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
@@ -240,5 +241,88 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
       },
     ],
     accessNote: 'Organization owners (Tier 4) manage company roles (Tiers 1–4) & API keys; Auditors (Tier 1) review members & audit logs read-only; Platform admins (Tier 5) oversee platform workspaces without touching company secrets or keys.',
+  },
+};
+
+export const ROLE_DASHBOARD_GUIDES: Record<UserRole, SectionGuideConfig> = {
+  platform_admin: {
+    pageKey: 'dashboard-platform-admin',
+    title: 'Platform Governance Control Center',
+    plainSummary:
+      'You manage the entire multi-company platform. Create or suspend company workspaces and inspect read-only usage and security logs—while staying strictly blocked from customer secret keys, prompts, billing, and approvals.',
+    highlights: [
+      'Review every registered company workspace, plan tier, and active/suspended status at a glance.',
+      'Open Organizations & Audit to provision a new company workspace or suspend one cleanly.',
+      'All customer secrets, API keys, and workflow approvals stay isolated inside each organization owner workspace.',
+    ],
+    glossary: [
+      { term: 'Multi-tenant isolation', meaning: 'Database security guarantees each organization can only read its own private data.' },
+      { term: 'Zero customer ops override', meaning: 'Platform admins govern lifecycle and oversight without editing customer prompts or keys.' },
+    ],
+    accessNote: 'Tier 5 Platform Administrator view — workspace AI build tools, secret keys, and approvals are hidden.',
+  },
+  organization_owner: {
+    pageKey: 'dashboard-organization-owner',
+    title: 'Organization Owner Executive Overview',
+    plainSummary:
+      'Your command center for Northstar/Helios inside your company: track monthly AI usage and estimated spend, monitor active assistants, and act on paused approvals.',
+    highlights: [
+      'Check monthly AI tokens and simulated budget cap before adjusting billing plans.',
+      'Jump directly into pending human approvals or team & API key settings.',
+      'Open the Agent Builder or Usage & Billing anytime from top-right quick links.',
+    ],
+    glossary: [
+      { term: 'Tokens', meaning: 'Small pieces of text processed by the AI. Roughly 1,000 tokens is about 750 words.' },
+      { term: 'Practice budget cap', meaning: 'Simulated monthly ceiling shown on invoices and usage gauges—no real card is charged.' },
+    ],
+    accessNote: 'Tier 4 Organization Owner view — full control strictly inside your organization.',
+  },
+  ai_builder: {
+    pageKey: 'dashboard-ai-builder',
+    title: 'AI Engineering Studio',
+    plainSummary:
+      'Built strictly for designing, grounding, and testing AI assistants. Edit workflow maps, instruction versions, allowed tools, and private knowledge documents—without billing or team-admin clutter.',
+    highlights: [
+      'Open any assistant to inspect its visual workflow map or edit its live system instructions.',
+      'Manage registered tools and indexed knowledge files before running sandbox tests.',
+      'Sensitive write approvals and company billing remain safely separated with Operators and Owners.',
+    ],
+    glossary: [
+      { term: 'Separation of duties', meaning: 'Builders design and test AI workflows, while Operators or Owners sign off on live sensitive actions.' },
+      { term: 'Vector index', meaning: 'Searchable breakdown of your private company documents for grounded answers.' },
+    ],
+    accessNote: 'Tier 3 AI Builder view — focused on Agents, Prompts, Tools, Knowledge, Traces, and Providers.',
+  },
+  workflow_operator: {
+    pageKey: 'dashboard-workflow-operator',
+    title: 'Daily Operations & Approvals Desk',
+    plainSummary:
+      'Run approved AI assistants for everyday customer requests and decide paused sensitive tool actions right from one operational desk—without seeing prompt code, billing, or team admin.',
+    highlights: [
+      'Launch any active assistant directly using the Quick Run box below.',
+      'Review paused sensitive requests (such as issuing refunds or creating tickets) in your Approvals Inbox.',
+      'Open step-by-step Execution Traces to inspect why an assistant paused or failed.',
+    ],
+    glossary: [
+      { term: 'Paused for sign-off', meaning: 'The AI halted safely before changing real records until you approve or reject.' },
+      { term: 'Execution trace', meaning: 'Step-by-step timeline of every knowledge lookup, model step, and tool check.' },
+    ],
+    accessNote: 'Tier 2 Workflow Operator view — Operations Desk, Execution Traces, and Human Approvals only.',
+  },
+  auditor: {
+    pageKey: 'dashboard-auditor',
+    title: 'Compliance & Security Audit Overview',
+    plainSummary:
+      'Strict read-only compliance workspace. Review the unchangeable audit trail, execution traces, and organization usage without risk of triggering runs, editing prompts, or touching secret keys.',
+    highlights: [
+      'Inspect every recent sign-in, workflow execution, approval decision, and role change in the audit stream.',
+      'Open any Execution Trace read-only to verify tool inputs and human approval records.',
+      'All creation, deletion, workflow launch, and secret vault pages are blocked in this view.',
+    ],
+    glossary: [
+      { term: 'Immutable audit log', meaning: 'Database-protected history where entries can never be edited or deleted.' },
+      { term: 'Read-only isolation', meaning: 'Auditors can verify every action across the company with zero ability to alter state.' },
+    ],
+    accessNote: 'Tier 1 Auditor view — strict read-only Compliance Overview, Traces, Usage Review, and Audit Trail.',
   },
 };

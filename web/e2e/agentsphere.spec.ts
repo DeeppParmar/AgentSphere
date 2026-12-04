@@ -107,24 +107,71 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     const pyHealthRes = await page.request.get('http://127.0.0.1:8000/health');
     expect(pyHealthRes.status()).toBe(200);
 
-    // 9. Sign out and verify Auditor role view (strictly read-only, no Providers or API key leak)
+    // 9. Sign out and verify AI Builder (Tier 3) Engineering Studio
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForURL('**/login');
+    await page.getByRole('button', { name: /AI builder/i }).click();
+    await page.waitForURL('**/dashboard');
+    await expect(page.getByRole('heading', { name: 'AI engineering studio' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Usage & Billing' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Human Approvals' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Organization & Roles' })).toHaveCount(0);
+    if (await page.getByRole('button', { name: 'Got it' }).isVisible()) {
+      await page.getByRole('button', { name: 'Got it' }).click();
+    }
+    await expect(page.getByText('Support Triage Specialist').first()).toBeVisible();
+    await expect(page.getByText('3', { exact: true }).first()).toBeVisible();
+    await page.screenshot({ path: '../evidence/screenshots/role-ai-builder.png', fullPage: true });
+
+    // 10. Sign out and verify Workflow Operator (Tier 2) Operations & Approvals Desk
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForURL('**/login');
+    await page.getByRole('button', { name: /Workflow operator/i }).click();
+    await page.waitForURL('**/dashboard');
+    await expect(page.getByRole('heading', { name: 'Daily operations & approvals desk' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Prompt Versions' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Tool Registry' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Providers & Safety' })).toHaveCount(0);
+    if (await page.getByRole('button', { name: 'Got it' }).isVisible()) {
+      await page.getByRole('button', { name: 'Got it' }).click();
+    }
+    await expect(page.locator('#op-agent')).toContainText('Support Triage Specialist');
+    await expect(page.getByText('174 tokens').first()).toBeVisible();
+    await page.screenshot({ path: '../evidence/screenshots/role-workflow-operator.png', fullPage: true });
+
+    // 11. Sign out and verify Auditor role view (Tier 1 strictly read-only)
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL('**/login');
     await page.getByRole('button', { name: /^Auditor /i }).click();
     await page.waitForURL('**/dashboard');
-    await expect(page.getByText(/Signed in as Auditor/i)).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Compliance & audit overview' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Providers & Safety' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Agents & Workflows' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Human Approvals' })).toHaveCount(0);
+    if (await page.getByRole('button', { name: 'Got it' }).isVisible()) {
+      await page.getByRole('button', { name: 'Got it' }).click();
+    }
+    await expect(page.getByText('tokens consumed')).toBeVisible();
+    await expect(page.getByText('Support Triage Specialist').first()).toBeVisible();
+    await page.screenshot({ path: '../evidence/screenshots/role-auditor.png', fullPage: true });
     await page.getByRole('link', { name: 'Organization & Roles' }).click();
     await page.waitForURL('**/admin');
     await expect(page.getByText('Role permissions & boundaries guide')).toBeVisible();
     await expect(page.getByRole('button', { name: /Create key/i })).toHaveCount(0);
 
-    // 10. Sign out and verify Platform Admin (Tier 5) separation from customer secrets & keys
+    // 12. Sign out and verify Platform Admin (Tier 5) Platform Control Center
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL('**/login');
     await page.getByRole('button', { name: /Platform administrator/i }).click();
     await page.waitForURL('**/dashboard');
+    await expect(page.getByRole('heading', { name: 'Platform control center' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Providers & Safety' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Agents & Workflows' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Human Approvals' })).toHaveCount(0);
+    if (await page.getByRole('button', { name: 'Got it' }).isVisible()) {
+      await page.getByRole('button', { name: 'Got it' }).click();
+    }
+    await page.screenshot({ path: '../evidence/screenshots/role-platform-admin.png', fullPage: true });
     await page.getByRole('link', { name: 'Organization & Roles' }).click();
     await page.waitForURL('**/admin');
     await expect(page.getByText('Platform organizations (Platform administrator)')).toBeVisible();
