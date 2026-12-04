@@ -10,7 +10,7 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   outputFileTracingRoot: path.join(__dirname, '..'),
   outputFileTracingIncludes: {
-    '/api/\\[\\[\\.\\.\\.route\\]\\]': ['../backend/dist/**/*', '../backend/node_modules/**/*', '../db/migrations/**/*'],
+    '/api/\\[\\[\\.\\.\\.route\\]\\]': ['../backend/dist/**/*', '../backend/node_modules/**/*', '../db/migrations/**/*', '../docs/**/*'],
   },
   serverExternalPackages: ['@electric-sql/pglite', 'pg', 'pino', 'yaml', 'express', 'helmet'],
   async headers() {
