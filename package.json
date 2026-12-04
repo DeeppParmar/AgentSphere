@@ -1,0 +1,12 @@
+{
+  "name": "agentsphere",
+  "version": "1.0.0",
+  "private": true,
+  "dependencies": {
+    "next": "^15.5.12"
+  },
+  "scripts": {
+    "build": "npm --prefix backend run build && npm --prefix web run build",
+    "start": "npm --prefix web run start"
+  }
+}

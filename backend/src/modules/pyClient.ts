@@ -49,12 +49,16 @@ export interface PyGenerateResponse {
 
 async function fetchPyJson<T>(path: string, init: RequestInit): Promise<T> {
   const url = `${env.pyServiceUrl.replace(/\/$/, '')}${path}`;
+  const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET;
+  const extraHeaders: Record<string, string> = bypassSecret
+    ? { 'x-vercel-protection-bypass': bypassSecret }
+    : {};
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const resp = await fetch(url, {
         ...init,
-        headers: { 'Content-Type': 'application/json', ...(init.headers ?? {}) },
+        headers: { 'Content-Type': 'application/json', ...extraHeaders, ...(init.headers ?? {}) },
         signal: AbortSignal.timeout(5000),
       });
       if (!resp.ok) {
@@ -122,7 +126,7 @@ export async function pyExtractAndChunk(input: {
       body: JSON.stringify(input),
     });
   } catch (err) {
-    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test') {
+    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test' || env.isVercel) {
       return localFallbackChunk(
         input.filename,
         input.mime_type,
@@ -156,7 +160,7 @@ export async function pyRetrieveSearch(input: {
     });
     return data.matches;
   } catch (err) {
-    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test') {
+    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test' || env.isVercel) {
       const qVec = computeDeterministicEmbedding(input.query);
       const qTerms = new Set(input.query.toLowerCase().split(/\s+/));
       return input.candidates
@@ -188,7 +192,7 @@ export async function pyGatewayGenerate(input: PyGenerateRequest): Promise<PyGen
       body: JSON.stringify(input),
     });
   } catch (err) {
-    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test') {
+    if (process.env.PY_LOCAL_FALLBACK === '1' || env.nodeEnv === 'test' || env.isVercel) {
       const lower = input.user_prompt.toLowerCase();
       const orderMatch = input.user_prompt.match(/(ORD-\d+)/i);
       const amountMatch = input.user_prompt.match(/\$?(\d{2,5})/);
