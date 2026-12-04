@@ -108,7 +108,7 @@ providersRouter.delete('/secrets/:id', requirePermission('secrets:write') as nev
 });
 
 // Signed webhook verification endpoint (Assessment 08 / Learning Outcome 5)
-providersRouter.post('/webhooks/verify', (req, res, next) => {
+providersRouter.post('/webhooks/verify', requirePermission('agents:read') as never, (req, res, next) => {
   try {
     const schema = z.object({
       payload: z.string().min(1),

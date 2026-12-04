@@ -1,0 +1,244 @@
+import type { SectionGuideConfig } from './UxFeedback';
+
+export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
+  dashboard: {
+    pageKey: 'dashboard',
+    title: 'Workspace Overview',
+    plainSummary:
+      'This home screen gives you a live snapshot of how much your AI assistants have worked this month, whether any actions are waiting for a human decision, and recent conversations.',
+    highlights: [
+      'Check monthly AI usage and budget status before hitting hard safety limits.',
+      'See if any sensitive actions (like creating refunds) are waiting for human review.',
+      'Click any recent run to inspect step by step how the AI arrived at its answer.',
+    ],
+    glossary: [
+      {
+        term: 'Tokens',
+        meaning: 'Small pieces of words the AI reads and writes. Roughly 1,000 tokens is about 750 words.',
+      },
+      {
+        term: 'Simulated spend',
+        meaning: 'Estimated cost shown for planning and budgeting. No real credit card is charged.',
+      },
+      {
+        term: 'Pending human approvals',
+        meaning: 'Tasks paused automatically because the AI wants to make a change (such as issuing a credit).',
+      },
+    ],
+    accessNote: 'All team roles can view their organization summary.',
+  },
+  agents: {
+    pageKey: 'agents',
+    title: 'AI Assistants & Workflow Map',
+    plainSummary:
+      'Think of an Agent as a trained team assistant with clear steps it must follow. Here you inspect its visual step-by-step map, choose which tools it is allowed to use, and test it live.',
+    highlights: [
+      'Click any step in the Workflow Map to read or edit what happens at that stage.',
+      'Turn individual tools on or off under "Allowed actions" so the AI only uses tools you trust.',
+      'Use "Run a test request" at the bottom to try a question or action right now.',
+    ],
+    glossary: [
+      {
+        term: 'Safety step limit',
+        meaning: 'Maximum number of steps the AI may take on one request so it can never get stuck in a loop.',
+      },
+      {
+        term: 'Allowed tools (Allowlist)',
+        meaning: 'Only the checked actions below can be used by this AI. Everything else is blocked automatically.',
+      },
+      {
+        term: 'Needs approval',
+        meaning: 'Whenever the AI picks this action, it pauses and sends it to the Human Approvals queue.',
+      },
+    ],
+    accessNote: 'AI builders, Organization owners, and Platform admins can edit assistants; Operators and Auditors view read-only.',
+  },
+  prompts: {
+    pageKey: 'prompts',
+    title: 'AI Instructions & Version History',
+    plainSummary:
+      'Instructions (called prompts) tell your AI its job, tone, and safety rules. Every saved edit keeps a numbered history so you can compare two versions or roll back instantly.',
+    highlights: [
+      'Pick any assistant from the top-right dropdown to see all past instruction versions.',
+      'Compare any two versions side-by-side to see exactly which lines were added or removed.',
+      'Roll back to any earlier version with one click (and confirmation) if an update behaves unexpectedly.',
+    ],
+    glossary: [
+      {
+        term: 'System instructions',
+        meaning: 'The core rulebook the AI reads before answering any user question.',
+      },
+      {
+        term: 'Behavior change flag',
+        meaning: 'A warning tag reminding your team that this edit changes how the AI acts or makes decisions.',
+      },
+      {
+        term: 'Rollback / Activate',
+        meaning: 'Makes an older saved version live immediately without deleting newer drafts.',
+      },
+    ],
+    accessNote: 'AI builders and Organization owners can create or activate instruction versions.',
+  },
+  tools: {
+    pageKey: 'tools',
+    title: 'Action & Tool Directory',
+    plainSummary:
+      'Tools are specific actions an AI assistant can call—like checking an order status or opening a support ticket. Each tool defines what inputs it expects and whether a human must approve it first.',
+    highlights: [
+      'Review which tools are Read-Only (safe lookups) versus Makes Changes (requires sign-off).',
+      'Use quick starter templates when creating a tool so you never have to write technical rules from scratch.',
+      'Turn any tool off temporarily without breaking past history.',
+    ],
+    glossary: [
+      {
+        term: 'CRM / Business system',
+        meaning: 'Connects to customer order lookups, support tickets, or internal records.',
+      },
+      {
+        term: 'External app link (Webhook)',
+        meaning: 'Sends signed updates to an approved outside web service (private/local network URLs are blocked for security).',
+      },
+      {
+        term: 'Input rules (JSON format)',
+        meaning: 'A strict checklist of fields the AI must fill in properly (for example, order number and amount) before the tool is allowed to run.',
+      },
+    ],
+    accessNote: 'AI builders and Organization owners can register or disable tools; Operators and Auditors view read-only.',
+  },
+  knowledge: {
+    pageKey: 'knowledge',
+    title: 'Company Knowledge Library',
+    plainSummary:
+      'Upload policies, handbooks, or FAQs here. Your files are broken into searchable sections and kept strictly private inside your company workspace—no other organization can search them.',
+    highlights: [
+      'Use "Test knowledge search" to preview the exact snippets your AI will find for a question.',
+      'Click any uploaded document name to inspect how it was split into readable chunks.',
+      'Re-index a document anytime if you want it re-processed.',
+    ],
+    glossary: [
+      {
+        term: 'Chunks',
+        meaning: 'Short, focused paragraphs split from your document so the AI finds exact answers fast.',
+      },
+      {
+        term: 'Match score',
+        meaning: 'How closely a paragraph matches your search question (higher means more relevant).',
+      },
+      {
+        term: 'Tenant isolation',
+        meaning: 'Your documents are locked to your company ID in the database and cannot leak across organizations.',
+      },
+    ],
+    accessNote: 'AI builders and Organization owners can upload or re-index files; Operators and Auditors can search and read.',
+  },
+  executions: {
+    pageKey: 'executions',
+    title: 'Run History & Step-by-Step Replay',
+    plainSummary:
+      'Every time an AI assistant handles a request, AgentSphere records the full story—what documents it checked, what tools it asked for, how long each step took, and what it replied.',
+    highlights: [
+      'Filter runs by status (Needs approval, Completed, Failed) or search by keyword.',
+      'Follow the visual Workflow Map highlights to see which steps finished or paused.',
+      'Open "Technical details" inside any step only when you want to inspect raw data payloads.',
+    ],
+    glossary: [
+      {
+        term: 'Reference ID (Trace ID)',
+        meaning: 'A unique tracking code you can copy when reviewing a run with support or compliance.',
+      },
+      {
+        term: 'Needs approval',
+        meaning: 'The AI completed thinking and paused safely before performing a sensitive write action.',
+      },
+    ],
+    accessNote: 'All roles can inspect runs; Workflow operators, AI builders, and Owners can cancel active runs.',
+  },
+  approvals: {
+    pageKey: 'approvals',
+    title: 'Human Approvals Queue',
+    plainSummary:
+      'Sensitive AI actions never run behind your back. Whenever an assistant tries to modify data (like creating a ticket or issuing a credit), it pauses here so a human can review and approve or reject it.',
+    highlights: [
+      'Read the plain summary of what the AI wants to do and verify the values before deciding.',
+      'Add an optional reviewer note so auditors know why you approved or rejected the request.',
+      'Approving immediately runs the paused action and finishes the user reply.',
+    ],
+    glossary: [
+      {
+        term: 'Requested details',
+        meaning: 'The exact order ID, reason, or dollar amount the AI proposed using.',
+      },
+      {
+        term: 'Reviewer note',
+        meaning: 'Saved permanently in the audit log alongside your name and timestamp.',
+      },
+    ],
+    accessNote: 'Workflow operators, Organization owners, and Platform admins can approve or reject. AI builders and Auditors see read-only.',
+  },
+  usage: {
+    pageKey: 'usage',
+    title: 'Usage Limits & Cost Controls',
+    plainSummary:
+      'Prevent surprise AI bills or runaway traffic. Set hard daily/monthly caps here—the system blocks new runs automatically before your organization exceeds your limits.',
+    highlights: [
+      'Adjust daily usage cap, monthly usage cap, budget ceiling, and simultaneous run limit.',
+      'Switch practice billing plans and recalculate monthly statements in simulation mode.',
+      'Review past simulated monthly statements in the table on the right.',
+    ],
+    glossary: [
+      {
+        term: 'Simultaneous runs',
+        meaning: 'Maximum number of AI tasks allowed to run at the exact same second.',
+      },
+      {
+        term: 'Simulated billing',
+        meaning: 'Practice invoicing calculated from your real usage counters with zero real charges.',
+      },
+    ],
+    accessNote: 'Organization owners and Platform admins can change limits and billing plans; all other roles are read-only.',
+  },
+  providers: {
+    pageKey: 'providers',
+    title: 'AI Models & Password Vault',
+    plainSummary:
+      'Check whether AI model engines are online and safely store third-party API keys. Keys are locked with bank-grade encryption immediately upon saving—nobody can read the full secret again.',
+    highlights: [
+      'Monitor live health badges for Primary, Fallback, and OpenAI-compatible AI gateways.',
+      'Save or replace encrypted keys safely—only a short masked preview (like sk-d...9012) stays visible.',
+      'Remove unused keys anytime with confirmation protection.',
+    ],
+    glossary: [
+      {
+        term: 'AES-256 Encryption',
+        meaning: 'Locks your API key before writing it to the database so even database exports never reveal the secret.',
+      },
+      {
+        term: 'Fallback engine',
+        meaning: 'Backup AI engine that automatically takes over if the main model service has an outage.',
+      },
+    ],
+    accessNote: 'Organization owners and Platform admins can add/remove keys; AI builders can view masked status only.',
+  },
+  admin: {
+    pageKey: 'admin',
+    title: 'Organization Team, Roles & Security Log',
+    plainSummary:
+      'Control who belongs to your workspace, what each person is allowed to do, manage automation API keys, and inspect the unchangeable security audit log.',
+    highlights: [
+      'Review the Role Permissions Guide to see clearly what each role can and cannot touch.',
+      'Invite teammates or update roles with strict safeguards (you cannot downgrade yourself or remove the last owner).',
+      'Create automation API keys strictly capped to reading agents or running workflows—never admin rights.',
+    ],
+    glossary: [
+      {
+        term: 'Scoped API key',
+        meaning: 'A machine password for scripts/integrations that only works inside this company and never gains admin permissions.',
+      },
+      {
+        term: 'Immutable audit trail',
+        meaning: 'Security log where records can only be added—never edited or deleted, even by administrators.',
+      },
+    ],
+    accessNote: 'Organization owners manage team roles & API keys; Auditors can inspect members & audit logs read-only; Platform admins also manage company workspaces.',
+  },
+};

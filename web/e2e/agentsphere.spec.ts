@@ -21,14 +21,21 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     await expect(page.getByText('Support Triage Specialist').first()).toBeVisible();
     await expect(page.getByText('1 total configured')).toBeVisible();
 
-    // Capture dashboard screenshot after data hydrates
+    // Capture dashboard screenshot after data hydrates and verify brief quick-guide popup
+    await expect(page.getByText('Quick guide')).toBeVisible();
+    await page.getByRole('button', { name: 'Got it' }).click();
     await page.screenshot({ path: '../evidence/screenshots/dashboard.png', fullPage: true });
 
     // 2. Navigate to Agents & Workflow Map
     await page.getByRole('link', { name: 'Agents & Workflows' }).click();
     await page.waitForURL('**/agents');
-    await expect(page.getByText('Workflow map')).toBeVisible();
-    await expect(page.getByText('Support Triage Specialist')).toBeVisible();
+    await expect(page.getByText('Workflow map', { exact: true })).toBeVisible();
+    await expect(page.getByText('Support Triage Specialist').first()).toBeVisible();
+
+    // Test "How this works" section guide modal opens & closes cleanly
+    await page.getByRole('button', { name: /How this works/i }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: /Close guide/i }).first().click();
 
     // Click a node in the workflow graph and verify zoom controls
     await page.getByRole('button', { name: /Human Approval/i }).click();
@@ -44,12 +51,14 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     await expect(page.getByText('Step-by-step execution log')).toBeVisible();
     await page.screenshot({ path: '../evidence/screenshots/execution-trace-paused.png', fullPage: true });
 
-    // 4. Approve the paused tool call in Human Approvals
+    // 4. Approve the paused tool call in Human Approvals (now protected by confirmation box!)
     await page.getByRole('link', { name: 'Human Approvals' }).click();
     await page.waitForURL('**/approvals');
     const approveBtn = page.getByRole('button', { name: /Approve & execute/i }).first();
     await expect(approveBtn).toBeVisible();
     await approveBtn.click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: /Confirm & run action/i }).click();
     await expect(page.getByText('Approved').first()).toBeVisible();
     await page.screenshot({ path: '../evidence/screenshots/approvals.png', fullPage: true });
 
@@ -79,7 +88,7 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     // 8. Check Prompt Versions, Tools, Providers, and OpenAPI docs
     await page.getByRole('link', { name: 'Prompt Versions' }).click();
     await page.waitForURL('**/prompts');
-    await expect(page.getByText('Strict policy + approval guardrail')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Strict policy + approval guardrail' })).toBeVisible();
 
     await page.getByRole('link', { name: 'Tool Registry' }).click();
     await page.waitForURL('**/tools');
@@ -94,11 +103,16 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     const pyHealthRes = await page.request.get('http://127.0.0.1:8000/health');
     expect(pyHealthRes.status()).toBe(200);
 
-    // 9. Sign out and verify Auditor role view (read-only)
+    // 9. Sign out and verify Auditor role view (strictly read-only, no Providers or API key leak)
     await page.getByRole('button', { name: 'Sign out' }).click();
     await page.waitForURL('**/login');
     await page.getByRole('button', { name: /^Auditor /i }).click();
     await page.waitForURL('**/dashboard');
     await expect(page.getByText(/Signed in as Auditor/i)).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Providers & Safety' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Organization & Roles' }).click();
+    await page.waitForURL('**/admin');
+    await expect(page.getByText('Role permissions & boundaries guide')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create key/i })).toHaveCount(0);
   });
 });

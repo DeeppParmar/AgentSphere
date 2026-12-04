@@ -6,7 +6,7 @@ import { env } from '../../config/env.js';
 import { ensureDbReady, rawQuery } from '../../db/pool.js';
 import { recordAudit } from '../../security/audit.js';
 import { authenticate, signAccessToken, signRefreshToken } from '../../security/authMiddleware.js';
-import { ROLE_PERMISSIONS, type AuthedRequest, type UserRole } from '../../security/rbac.js';
+import { getEffectivePermissions, ROLE_PERMISSIONS, type AuthedRequest, type UserRole } from '../../security/rbac.js';
 import { sha256Hex, verifyPassword } from '../../utils/crypto.js';
 import { AppError } from '../../utils/errors.js';
 
@@ -232,7 +232,7 @@ authRouter.get('/me', authenticate as never, async (req, res, next) => {
         fullName: authed.fullName,
         role: authed.role,
         isPlatformAdmin: authed.isPlatformAdmin,
-        permissions: Array.from(ROLE_PERMISSIONS[authed.role] ?? []),
+        permissions: getEffectivePermissions(authed),
       },
       tenant: tenantRes.rows[0] ?? null,
     });

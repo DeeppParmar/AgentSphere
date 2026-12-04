@@ -91,6 +91,83 @@ describe('AgentSphere API, Security & Orchestration Suite', () => {
     assert.ok(admTenants.body.tenants.length >= 2);
   });
 
+  it('strictly blocks privilege overrides, self-role changes, API-key escalation, and member/key leaks', async () => {
+    const owner = await loginAs('owner@northstar.demo');
+    const operator = await loginAs('operator@northstar.demo');
+    const auditor = await loginAs('auditor@northstar.demo');
+
+    // Operator cannot enumerate org members or API keys or provider secrets
+    assert.equal(
+      (await request(app).get('/api/v1/tenants/members').set('Authorization', `Bearer ${operator.token}`)).status,
+      403
+    );
+    assert.equal(
+      (await request(app).get('/api/v1/tenants/api-keys').set('Authorization', `Bearer ${operator.token}`)).status,
+      403
+    );
+    assert.equal(
+      (await request(app).get('/api/v1/providers/secrets').set('Authorization', `Bearer ${operator.token}`)).status,
+      403
+    );
+
+    // Auditor can inspect members read-only, but cannot read API keys or provider secrets
+    assert.equal(
+      (await request(app).get('/api/v1/tenants/members').set('Authorization', `Bearer ${auditor.token}`)).status,
+      200
+    );
+    assert.equal(
+      (await request(app).get('/api/v1/tenants/api-keys').set('Authorization', `Bearer ${auditor.token}`)).status,
+      403
+    );
+    assert.equal(
+      (await request(app).get('/api/v1/providers/secrets').set('Authorization', `Bearer ${auditor.token}`)).status,
+      403
+    );
+
+    // Owner cannot change own role (ownerId = aaaa1111-1111-4111-8111-111111111111)
+    const selfChange = await request(app)
+      .patch('/api/v1/tenants/members/aaaa1111-1111-4111-8111-111111111111/role')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ role: 'auditor' });
+    assert.equal(selfChange.status, 403);
+    assert.equal(selfChange.body.error.code, 'SELF_ROLE_CHANGE_DENIED');
+
+    // Owner cannot overwrite existing member role via POST /members or pull Helios user across tenants
+    const duplicateInvite = await request(app)
+      .post('/api/v1/tenants/members')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ email: 'builder@northstar.demo', fullName: 'Marcus Chen', role: 'auditor' });
+    assert.equal(duplicateInvite.status, 409);
+
+    const crossTenantInvite = await request(app)
+      .post('/api/v1/tenants/members')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ email: 'owner@helios.demo', fullName: 'Claire Bennett', role: 'ai_builder' });
+    assert.equal(crossTenantInvite.status, 403);
+
+    // API keys reject admin/write privilege scopes and cannot bypass via role inheritance
+    const badKey = await request(app)
+      .post('/api/v1/tenants/api-keys')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ name: 'Escalated Key', scopes: ['members:manage'] });
+    assert.equal(badKey.status, 400);
+
+    const goodKey = await request(app)
+      .post('/api/v1/tenants/api-keys')
+      .set('Authorization', `Bearer ${owner.token}`)
+      .send({ name: 'Runner Key', scopes: ['agents:read', 'executions:run'] });
+    assert.equal(goodKey.status, 201);
+    const plain = goodKey.body.plaintextKey as string;
+
+    assert.equal((await request(app).get('/api/v1/agents').set('x-api-key', plain)).status, 200);
+    assert.equal(
+      (await request(app).post('/api/v1/agents').set('x-api-key', plain).send({ name: 'X', systemPrompt: 'Should fail' })).status,
+      403
+    );
+    assert.equal((await request(app).get('/api/v1/tenants/api-keys').set('x-api-key', plain)).status, 403);
+    assert.equal((await request(app).get('/api/v1/providers/secrets').set('x-api-key', plain)).status, 403);
+  });
+
   it('prevents cross-tenant access, spoofing, and cross-tenant knowledge leakage', async () => {
     const nsOwner = await loginAs('owner@northstar.demo');
 

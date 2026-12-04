@@ -1,11 +1,13 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Play, Plus, Save, Wrench } from 'lucide-react';
+import { Play, Plus, Save, Search, Wrench } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useEffect, useState } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { SECTION_GUIDES } from '@/components/PageGuides';
 import { Card, ErrorBanner, PageHeader, StatusPill } from '@/components/UiPrimitives';
+import { ConfirmDialog, CopyButton, FieldHint, useToast } from '@/components/UxFeedback';
 import {
   WorkflowGraph,
   type WorkflowDefinition,
@@ -43,14 +45,27 @@ export default function AgentsPage() {
   const { tenant, can } = useAuth();
   const qc = useQueryClient();
   const router = useRouter();
+  const { showToast } = useToast();
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [agentSearch, setAgentSearch] = useState('');
   const [selectedNode, setSelectedNode] = useState<WorkflowNode | null>(null);
   const [draftGraph, setDraftGraph] = useState<WorkflowDefinition>({ nodes: [], edges: [] });
   const [testInput, setTestInput] = useState('What is the replacement window for standard hardware?');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+
+  // Confirm modal state
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    consequence?: string;
+    details?: string[];
+    tone?: 'default' | 'warning' | 'danger';
+    confirmLabel: string;
+    action: () => void;
+  } | null>(null);
 
   // Create form state
   const [newName, setNewName] = useState('');
@@ -103,15 +118,20 @@ export default function AgentsPage() {
       setNewName('');
       setNewDesc('');
       setSelectedId(res.agent.id);
-      setNotice('Agent created with initial v1 prompt and workflow map.');
+      setPendingConfirm(null);
+      setNotice('Assistant created with initial v1 rules and workflow map.');
+      showToast({ title: 'AI assistant created', description: `${res.agent.name} is ready to test.`, tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['agents'] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Failed to create agent.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Failed to create assistant.');
+    },
   });
 
   const saveGraphMut = useMutation({
     mutationFn: () => {
-      if (!detailQ.data) throw new Error('No agent selected');
+      if (!detailQ.data) throw new Error('No assistant selected');
       return apiFetch<{ agent: AgentRow }>(`/api/v1/agents/${detailQ.data.agent.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
@@ -122,11 +142,40 @@ export default function AgentsPage() {
     },
     onSuccess: () => {
       setError(null);
+      setPendingConfirm(null);
       setNotice('Workflow map saved.');
+      showToast({ title: 'Workflow map saved', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['agent-detail', tenant?.id, selectedId] });
       void qc.invalidateQueries({ queryKey: ['agents'] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Could not save workflow map.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Could not save workflow map.');
+    },
+  });
+
+  const changeStatusMut = useMutation({
+    mutationFn: (nextStatus: 'active' | 'draft' | 'archived') => {
+      if (!detailQ.data) throw new Error('No assistant selected');
+      return apiFetch<{ agent: AgentRow }>(`/api/v1/agents/${detailQ.data.agent.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          version: detailQ.data.agent.version,
+          status: nextStatus,
+        }),
+      });
+    },
+    onSuccess: (res) => {
+      setPendingConfirm(null);
+      setError(null);
+      showToast({ title: `Assistant marked ${res.agent.status}`, tone: 'success' });
+      void qc.invalidateQueries({ queryKey: ['agent-detail', tenant?.id, selectedId] });
+      void qc.invalidateQueries({ queryKey: ['agents'] });
+    },
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Could not update assistant status.');
+    },
   });
 
   const toggleToolMut = useMutation({
@@ -136,10 +185,15 @@ export default function AgentsPage() {
         body: JSON.stringify({ toolIds: nextIds }),
       }),
     onSuccess: () => {
-      setNotice('Tool allowlist updated.');
+      setPendingConfirm(null);
+      setNotice('Allowed tools updated.');
+      showToast({ title: 'Tool permissions updated', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['agent-detail', tenant?.id, selectedId] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Failed to update allowed tools.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Failed to update allowed tools.');
+    },
   });
 
   const runMut = useMutation({
@@ -181,12 +235,16 @@ export default function AgentsPage() {
 
   const activeAgent = detailQ.data?.agent;
   const allowedSet = new Set((detailQ.data?.allowedTools ?? []).map((t) => t.id));
+  const filteredAgents = (agentsQ.data?.agents ?? []).filter((ag) =>
+    `${ag.name} ${ag.description}`.toLowerCase().includes(agentSearch.trim().toLowerCase())
+  );
 
   return (
     <AppShell>
       <PageHeader
         title="Agents & workflow builder"
-        description="Design how each AI assistant searches knowledge, uses approved tools, and pauses for human review."
+        description="Design how each AI assistant searches company documents, uses approved tools, and pauses for human review."
+        guide={SECTION_GUIDES.agents}
         actions={
           can('agents:write') ? (
             <button
@@ -199,6 +257,19 @@ export default function AgentsPage() {
             </button>
           ) : null
         }
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.description ?? ''}
+        consequence={pendingConfirm?.consequence}
+        details={pendingConfirm?.details}
+        tone={pendingConfirm?.tone}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        loading={createMut.isPending || saveGraphMut.isPending || toggleToolMut.isPending || changeStatusMut.isPending}
+        onConfirm={() => pendingConfirm?.action()}
+        onCancel={() => setPendingConfirm(null)}
       />
 
       <ErrorBanner message={error} />
@@ -220,9 +291,10 @@ export default function AgentsPage() {
                 placeholder="Order Triage Assistant"
                 className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm"
               />
+              <FieldHint>Friendly name shown across dashboards and run logs.</FieldHint>
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink">Max workflow steps (safety cap)</label>
+              <label className="block text-xs font-medium text-ink">Safety step limit (1–15)</label>
               <input
                 type="number"
                 min={1}
@@ -231,9 +303,10 @@ export default function AgentsPage() {
                 onChange={(e) => setNewMaxSteps(Number(e.target.value))}
                 className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm tabular-nums"
               />
+              <FieldHint>Stops the assistant automatically after this many steps to prevent loops.</FieldHint>
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-ink">Plain-English purpose</label>
+              <label className="block text-xs font-medium text-ink">What does this assistant help with?</label>
               <input
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
@@ -242,13 +315,14 @@ export default function AgentsPage() {
               />
             </div>
             <div className="sm:col-span-2">
-              <label className="block text-xs font-medium text-ink">Initial system instructions (v1)</label>
+              <label className="block text-xs font-medium text-ink">Starting rules (v1 instructions)</label>
               <textarea
                 rows={3}
                 value={newPrompt}
                 onChange={(e) => setNewPrompt(e.target.value)}
                 className="mt-1 w-full rounded-lg border border-black/[0.12] p-3 text-sm"
               />
+              <FieldHint>Clear rules the assistant always follows first before answering.</FieldHint>
             </div>
           </div>
           <div className="mt-4 flex justify-end gap-2">
@@ -262,7 +336,19 @@ export default function AgentsPage() {
             <button
               type="button"
               disabled={createMut.isPending || newName.trim().length < 2}
-              onClick={() => createMut.mutate()}
+              onClick={() =>
+                setPendingConfirm({
+                  title: 'Create new AI assistant?',
+                  description: `Create "${newName.trim()}" inside ${tenant?.name ?? 'your workspace'}.`,
+                  details: [
+                    `Starting instruction version: v1.0.0`,
+                    `Safety step limit: ${newMaxSteps} steps`,
+                    'Only tools you approve afterwards will be usable',
+                  ],
+                  confirmLabel: 'Create assistant',
+                  action: () => createMut.mutate(),
+                })
+              }
               className="h-9 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
             >
               {createMut.isPending ? 'Creating...' : 'Create agent'}
@@ -273,8 +359,21 @@ export default function AgentsPage() {
 
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-3 lg:col-span-3">
-          <div className="text-xs font-medium text-muted">Organization agents</div>
-          {(agentsQ.data?.agents ?? []).map((ag) => (
+          <div className="flex items-center justify-between">
+            <div className="text-xs font-semibold uppercase tracking-wide text-secondary">Organization agents</div>
+            <span className="text-xs text-muted tabular-nums">{filteredAgents.length}</span>
+          </div>
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted" strokeWidth={1.5} />
+            <input
+              value={agentSearch}
+              onChange={(e) => setAgentSearch(e.target.value)}
+              placeholder="Filter assistants..."
+              aria-label="Filter agents"
+              className="h-9 w-full rounded-lg border border-black/[0.12] bg-surface pl-8 pr-3 text-xs"
+            />
+          </div>
+          {filteredAgents.map((ag) => (
             <button
               key={ag.id}
               type="button"
@@ -300,6 +399,50 @@ export default function AgentsPage() {
         <div className="space-y-6 lg:col-span-9">
           {activeAgent ? (
             <>
+              <Card className="flex flex-wrap items-center justify-between gap-3 py-3.5">
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="text-base font-semibold text-ink">{activeAgent.name}</h2>
+                    <StatusPill status={activeAgent.status} />
+                    <CopyButton value={activeAgent.id} label="Copy ID" />
+                  </div>
+                  <p className="mt-0.5 text-xs text-secondary">
+                    Active instruction: v{activeAgent.active_prompt_version ?? 1} · Max {activeAgent.max_steps} steps ·{' '}
+                    {activeAgent.require_approval_for_writes ? 'Human sign-off required for edits' : 'Auto tools enabled'}
+                  </p>
+                </div>
+                {can('agents:write') ? (
+                  <div className="flex items-center gap-2">
+                    <label htmlFor="agent-status-select" className="text-xs font-medium text-secondary">
+                      Status:
+                    </label>
+                    <select
+                      id="agent-status-select"
+                      value={activeAgent.status}
+                      onChange={(e) => {
+                        const next = e.target.value as 'active' | 'draft' | 'archived';
+                        setPendingConfirm({
+                          title: `Change "${activeAgent.name}" status?`,
+                          description: `Switch this assistant from "${activeAgent.status}" to "${next}".`,
+                          consequence:
+                            next === 'archived'
+                              ? 'Archived assistants stay in history but cannot accept new workflow runs.'
+                              : undefined,
+                          tone: next === 'archived' ? 'warning' : 'default',
+                          confirmLabel: `Set as ${next}`,
+                          action: () => changeStatusMut.mutate(next),
+                        });
+                      }}
+                      className="h-8 rounded-lg border border-black/[0.12] bg-surface px-2.5 text-xs font-medium text-ink"
+                    >
+                      <option value="active">Active</option>
+                      <option value="draft">Draft</option>
+                      <option value="archived">Archived</option>
+                    </select>
+                  </div>
+                ) : null}
+              </Card>
+
               <WorkflowGraph
                 definition={draftGraph}
                 selectedNodeId={selectedNode?.id}
@@ -311,12 +454,23 @@ export default function AgentsPage() {
               <div className="grid gap-6 md:grid-cols-2">
                 <Card>
                   <div className="flex items-center justify-between border-b border-black/[0.08] pb-3">
-                    <h3 className="text-sm font-medium text-ink">Selected step settings</h3>
+                    <div>
+                      <h3 className="text-sm font-semibold text-ink">Selected step settings</h3>
+                      <p className="text-xs text-secondary">Click any step box above to edit its name or role</p>
+                    </div>
                     {can('agents:write') ? (
                       <button
                         type="button"
                         disabled={saveGraphMut.isPending}
-                        onClick={() => saveGraphMut.mutate()}
+                        onClick={() =>
+                          setPendingConfirm({
+                            title: 'Save workflow map changes?',
+                            description: `Update the workflow steps for "${activeAgent.name}".`,
+                            details: [`${draftGraph.nodes.length} steps and ${draftGraph.edges.length} connections will be saved.`],
+                            confirmLabel: 'Save workflow map',
+                            action: () => saveGraphMut.mutate(),
+                          })
+                        }
                         className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-accent px-3 text-xs font-medium text-white hover:bg-accent-hover disabled:opacity-50"
                       >
                         <Save className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -334,6 +488,7 @@ export default function AgentsPage() {
                           onChange={(e) => updateSelectedNode({ label: e.target.value })}
                           className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm disabled:bg-raised"
                         />
+                        <FieldHint>Short name shown inside the box on the visual map.</FieldHint>
                       </div>
                       <div>
                         <label className="block text-xs font-medium text-secondary">What happens here</label>
@@ -343,24 +498,26 @@ export default function AgentsPage() {
                           onChange={(e) => updateSelectedNode({ summary: e.target.value })}
                           className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm disabled:bg-raised"
                         />
+                        <FieldHint>Plain-English summary so anyone can understand this step.</FieldHint>
                       </div>
                     </div>
                   ) : (
-                    <p className="mt-4 text-xs text-muted">Click a step in the workflow map above to edit it.</p>
+                    <p className="mt-4 text-xs text-muted">Click a step in the workflow map above to inspect or edit it.</p>
                   )}
                 </Card>
 
                 <Card>
                   <div className="flex items-center gap-2 border-b border-black/[0.08] pb-3">
                     <Wrench className="h-4 w-4 text-accent" strokeWidth={1.5} />
-                    <h3 className="text-sm font-medium text-ink">Allowed tools (safety allowlist)</h3>
+                    <h3 className="text-sm font-semibold text-ink">Allowed actions (safety allowlist)</h3>
                   </div>
-                  <p className="mt-2 text-xs text-secondary">
-                    The agent can only invoke tools checked below. Write actions pause for human sign-off.
+                  <p className="mt-2 text-xs leading-relaxed text-secondary">
+                    The AI can only call actions checked below. Actions marked &ldquo;Needs approval&rdquo; always pause for human sign-off.
                   </p>
                   <div className="mt-3 space-y-2">
                     {(toolsQ.data?.tools ?? []).map((tool) => {
                       const checked = allowedSet.has(tool.id);
+                      const isSensitive = tool.requires_approval || tool.risk_level === 'write';
                       return (
                         <label
                           key={tool.id}
@@ -372,10 +529,23 @@ export default function AgentsPage() {
                               checked={checked}
                               disabled={!can('agents:write')}
                               onChange={(e) => {
+                                const enabling = e.target.checked;
                                 const next = new Set(allowedSet);
-                                if (e.target.checked) next.add(tool.id);
+                                if (enabling) next.add(tool.id);
                                 else next.delete(tool.id);
-                                toggleToolMut.mutate(Array.from(next));
+                                setPendingConfirm({
+                                  title: enabling ? `Allow "${tool.name}" for this assistant?` : `Remove "${tool.name}" access?`,
+                                  description: enabling
+                                    ? `"${activeAgent.name}" will be permitted to request this action during runs.`
+                                    : `"${activeAgent.name}" will immediately lose access to "${tool.name}".`,
+                                  consequence:
+                                    enabling && isSensitive
+                                      ? 'This is a write action — whenever triggered, it will pause in Human Approvals until reviewed.'
+                                      : undefined,
+                                  tone: enabling && isSensitive ? 'warning' : 'default',
+                                  confirmLabel: enabling ? 'Grant tool access' : 'Remove access',
+                                  action: () => toggleToolMut.mutate(Array.from(next)),
+                                });
                               }}
                               className="mt-0.5 h-4 w-4 accent-[#0f766e]"
                             />
@@ -384,8 +554,8 @@ export default function AgentsPage() {
                               <div className="text-xs text-secondary">{tool.description}</div>
                             </div>
                           </div>
-                          <span className="shrink-0 rounded bg-raised px-2 py-0.5 text-[11px] text-secondary">
-                            {tool.requires_approval || tool.risk_level === 'write' ? 'Needs approval' : 'Read-only'}
+                          <span className="shrink-0 rounded bg-raised px-2 py-0.5 text-[11px] font-medium text-secondary">
+                            {isSensitive ? 'Needs approval' : 'Safe read-only'}
                           </span>
                         </label>
                       );

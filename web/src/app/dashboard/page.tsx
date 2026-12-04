@@ -6,6 +6,7 @@ import Link from 'next/link';
 import React from 'react';
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { AppShell } from '@/components/AppShell';
+import { SECTION_GUIDES } from '@/components/PageGuides';
 import { Card, PageHeader, StatCard, StatusPill } from '@/components/UiPrimitives';
 import { apiFetch } from '@/lib/api';
 import { ROLE_LABELS, useAuth } from '@/lib/auth';
@@ -34,7 +35,7 @@ interface ExecutionRow {
 }
 
 export default function DashboardPage() {
-  const { user, tenant } = useAuth();
+  const { user, tenant, can } = useAuth();
 
   const usageQ = useQuery({
     queryKey: ['usage-summary', tenant?.id],
@@ -61,6 +62,7 @@ export default function DashboardPage() {
       <PageHeader
         title={`${tenant?.name ?? 'Workspace'} overview`}
         description={roleMeta ? `Signed in as ${roleMeta.label} — ${roleMeta.summary}` : 'Organization AI activity'}
+        guide={SECTION_GUIDES.dashboard}
         actions={
           <Link
             href="/agents"
@@ -72,27 +74,56 @@ export default function DashboardPage() {
         }
       />
 
+      <div className="mb-6 flex flex-wrap items-center gap-2 rounded-xl border border-black/[0.08] bg-surface px-4 py-3 text-xs">
+        <span className="font-medium text-ink">Quick actions for your role:</span>
+        {can('executions:run') ? (
+          <Link href="/agents" className="rounded-lg border border-black/[0.1] bg-paper px-2.5 py-1 font-medium text-ink hover:bg-raised">
+            Run an AI assistant
+          </Link>
+        ) : null}
+        {can('approvals:decide') ? (
+          <Link href="/approvals" className="rounded-lg border border-black/[0.1] bg-paper px-2.5 py-1 font-medium text-ink hover:bg-raised">
+            Review approvals ({usageQ.data?.pendingApprovals ?? 0})
+          </Link>
+        ) : null}
+        {can('knowledge:write') ? (
+          <Link href="/knowledge" className="rounded-lg border border-black/[0.1] bg-paper px-2.5 py-1 font-medium text-ink hover:bg-raised">
+            Upload knowledge doc
+          </Link>
+        ) : null}
+        {can('audit:read') ? (
+          <Link href="/admin" className="rounded-lg border border-black/[0.1] bg-paper px-2.5 py-1 font-medium text-ink hover:bg-raised">
+            View security audit log
+          </Link>
+        ) : null}
+        {!can('agents:write') && !can('approvals:decide') ? (
+          <Link href="/executions" className="rounded-lg border border-black/[0.1] bg-paper px-2.5 py-1 font-medium text-ink hover:bg-raised">
+            Browse run traces (read-only)
+          </Link>
+        ) : null}
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
-          label="Monthly tokens used"
+          label="Monthly AI usage (tokens)"
           value={(usageQ.data?.month.tokensUsed ?? 0).toLocaleString()}
-          comparison={`${monthPct}% of ${(usageQ.data?.limits.monthly_token_limit ?? 0).toLocaleString()} quota`}
+          comparison={`${monthPct}% of ${(usageQ.data?.limits.monthly_token_limit ?? 0).toLocaleString()} monthly limit (~750 words / 1k)`}
           accent
         />
         <StatCard
-          label="Simulated usage spend"
+          label="Estimated monthly spend"
           value={`$${((usageQ.data?.month.costCents ?? 0) / 100).toFixed(2)}`}
-          comparison={`Budget cap $${((usageQ.data?.limits.monthly_budget_cents ?? 0) / 100).toFixed(2)} / month`}
+          comparison={`Practice budget cap $${((usageQ.data?.limits.monthly_budget_cents ?? 0) / 100).toFixed(2)} / month`}
         />
         <StatCard
-          label="Active AI agents"
+          label="Active AI assistants"
           value={String(agentsQ.data?.agents.filter((a) => a.status === 'active').length ?? 0)}
           comparison={`${agentsQ.data?.total ?? 0} total configured`}
         />
         <StatCard
-          label="Pending human approvals"
+          label="Actions awaiting review"
           value={String(usageQ.data?.pendingApprovals ?? 0)}
-          comparison="Paused write actions awaiting sign-off"
+          comparison="Sensitive writes paused for human sign-off"
         />
       </div>
 

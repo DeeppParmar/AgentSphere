@@ -4,7 +4,12 @@ import { z } from 'zod';
 import { ensureDbReady, rawQuery, withTenantTx } from '../../db/pool.js';
 import { recordAudit } from '../../security/audit.js';
 import { authenticate, requirePermission } from '../../security/authMiddleware.js';
-import { scopeFor, type AuthedRequest } from '../../security/rbac.js';
+import {
+  ALLOWED_API_KEY_SCOPES,
+  ROLE_DEFINITIONS,
+  scopeFor,
+  type AuthedRequest,
+} from '../../security/rbac.js';
 import { hashPassword, sha256Hex } from '../../utils/crypto.js';
 import { AppError } from '../../utils/errors.js';
 
@@ -13,18 +18,24 @@ tenantsRouter.use(authenticate as never);
 
 tenantsRouter.get('/current', async (req, res, next) => {
   try {
-    await ensureDbReady();
     const auth = (req as AuthedRequest).auth!;
-    const result = await rawQuery(
-      `SELECT id, slug, name, plan, status, daily_token_limit, monthly_token_limit, monthly_budget_cents, max_concurrent_runs, created_at
-       FROM tenants WHERE id = $1`,
-      [auth.tenantId]
-    );
-    if (!result.rows[0]) throw new AppError(404, 'TENANT_NOT_FOUND', 'Organization not found.');
-    res.json({ tenant: result.rows[0] });
+    const tenant = await withTenantTx(scopeFor(auth), async (db) => {
+      const result = await db.query(
+        `SELECT id, slug, name, plan, status, daily_token_limit, monthly_token_limit, monthly_budget_cents, max_concurrent_runs, created_at
+         FROM tenants WHERE id = $1`,
+        [auth.tenantId]
+      );
+      return result.rows[0] ?? null;
+    });
+    if (!tenant) throw new AppError(404, 'TENANT_NOT_FOUND', 'Organization not found.');
+    res.json({ tenant });
   } catch (err) {
     next(err);
   }
+});
+
+tenantsRouter.get('/roles-matrix', requirePermission('members:read') as never, (_req, res) => {
+  res.json({ roles: ROLE_DEFINITIONS, allowedApiKeyScopes: ALLOWED_API_KEY_SCOPES });
 });
 
 const updateTenantSchema = z.object({
@@ -153,20 +164,22 @@ tenantsRouter.patch('/:id/status', requirePermission('tenants:manage') as never,
   }
 });
 
-// Member & role management
-tenantsRouter.get('/members', async (req, res, next) => {
+// Member & role management (strictly scoped, no silent override or self-promotion)
+tenantsRouter.get('/members', requirePermission('members:read') as never, async (req, res, next) => {
   try {
-    await ensureDbReady();
     const auth = (req as AuthedRequest).auth!;
-    const r = await rawQuery(
-      `SELECT u.id, u.email, u.full_name, m.role, m.created_at
-       FROM tenant_memberships m
-       JOIN users u ON u.id = m.user_id
-       WHERE m.tenant_id = $1
-       ORDER BY m.created_at ASC`,
-      [auth.tenantId]
-    );
-    res.json({ members: r.rows });
+    const rows = await withTenantTx(scopeFor(auth), async (db) => {
+      const r = await db.query(
+        `SELECT u.id, u.email, u.full_name, m.role, m.created_at
+         FROM tenant_memberships m
+         JOIN users u ON u.id = m.user_id
+         WHERE m.tenant_id = $1
+         ORDER BY m.created_at ASC`,
+        [auth.tenantId]
+      );
+      return r.rows;
+    });
+    res.json({ members: rows });
   } catch (err) {
     next(err);
   }
@@ -185,20 +198,39 @@ tenantsRouter.post('/members', requirePermission('members:manage') as never, asy
     if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', parsed.error.issues[0]?.message ?? 'Invalid member.');
 
     const member = await withTenantTx(scopeFor(auth), async (db) => {
-      const existing = await db.query<{ id: string }>('SELECT id FROM users WHERE LOWER(email) = LOWER($1)', [
-        parsed.data.email,
-      ]);
+      const existing = await db.query<{ id: string; is_platform_admin: boolean }>(
+        'SELECT id, is_platform_admin FROM users WHERE LOWER(email) = LOWER($1)',
+        [parsed.data.email]
+      );
       let userId = existing.rows[0]?.id;
-      if (!userId) {
+      if (userId) {
+        if (existing.rows[0].is_platform_admin && auth.role !== 'platform_admin') {
+          throw new AppError(403, 'PROTECTED_ACCOUNT', 'Platform administrator accounts cannot be modified at the organization level.');
+        }
+        const inThisTenant = await db.query<{ role: string }>(
+          'SELECT role FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2',
+          [auth.tenantId, userId]
+        );
+        if (inThisTenant.rows[0]) {
+          throw new AppError(409, 'MEMBER_ALREADY_EXISTS', 'This user is already in your organization. Change their role from the member list instead.');
+        }
+        const otherTenant = await db.query<{ tenant_id: string }>(
+          'SELECT tenant_id FROM tenant_memberships WHERE user_id = $1 AND tenant_id <> $2 LIMIT 1',
+          [userId, auth.tenantId]
+        );
+        if (otherTenant.rows[0] && auth.role !== 'platform_admin') {
+          throw new AppError(403, 'CROSS_TENANT_USER_DENIED', 'For organization isolation, this email belongs to another workspace.');
+        }
+      } else {
         const ins = await db.query<{ id: string }>(
           'INSERT INTO users (email, full_name, password_hash) VALUES ($1, $2, $3) RETURNING id',
           [parsed.data.email, parsed.data.fullName, hashPassword(parsed.data.password)]
         );
         userId = ins.rows[0].id;
       }
+
       await db.query(
-        `INSERT INTO tenant_memberships (tenant_id, user_id, role) VALUES ($1, $2, $3)
-         ON CONFLICT (tenant_id, user_id) DO UPDATE SET role = EXCLUDED.role`,
+        'INSERT INTO tenant_memberships (tenant_id, user_id, role) VALUES ($1, $2, $3)',
         [auth.tenantId, userId, parsed.data.role]
       );
       await recordAudit(db, {
@@ -223,6 +255,10 @@ tenantsRouter.post('/members', requirePermission('members:manage') as never, asy
 tenantsRouter.patch('/members/:userId/role', requirePermission('members:manage') as never, async (req, res, next) => {
   try {
     const auth = (req as AuthedRequest).auth!;
+    if (req.params.userId === auth.userId) {
+      throw new AppError(403, 'SELF_ROLE_CHANGE_DENIED', 'You cannot change your own role. Ask another Organization owner.');
+    }
+
     const schema = z.object({
       role: z.enum(['organization_owner', 'ai_builder', 'workflow_operator', 'auditor']),
     });
@@ -230,13 +266,35 @@ tenantsRouter.patch('/members/:userId/role', requirePermission('members:manage')
     if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', 'Invalid role.');
 
     const updated = await withTenantTx(scopeFor(auth), async (db) => {
+      const currentRes = await db.query<{ role: string }>(
+        'SELECT role FROM tenant_memberships WHERE tenant_id = $1 AND user_id = $2',
+        [auth.tenantId, req.params.userId]
+      );
+      const current = currentRes.rows[0];
+      if (!current) throw new AppError(404, 'MEMBER_NOT_FOUND', 'Member does not belong to this organization.');
+      if (current.role === 'platform_admin') {
+        throw new AppError(403, 'PROTECTED_ROLE', 'Platform administrator role cannot be overridden or downgraded.');
+      }
+      if (current.role === 'organization_owner' && parsed.data.role !== 'organization_owner') {
+        const ownersCount = await db.query<{ count: string }>(
+          "SELECT COUNT(*)::text AS count FROM tenant_memberships WHERE tenant_id = $1 AND role = 'organization_owner'",
+          [auth.tenantId]
+        );
+        if (Number(ownersCount.rows[0]?.count ?? 0) <= 1) {
+          throw new AppError(409, 'LAST_OWNER_REQUIRED', 'Every organization must keep at least one Organization owner.');
+        }
+      }
+
       const r = await db.query(
         `UPDATE tenant_memberships SET role = $3
          WHERE tenant_id = $1 AND user_id = $2
          RETURNING user_id, role`,
         [auth.tenantId, req.params.userId, parsed.data.role]
       );
-      if (!r.rows[0]) throw new AppError(404, 'MEMBER_NOT_FOUND', 'Member does not belong to this organization.');
+      await db.query(
+        'UPDATE refresh_tokens SET revoked_at = NOW() WHERE tenant_id = $1 AND user_id = $2 AND revoked_at IS NULL',
+        [auth.tenantId, req.params.userId]
+      );
       await recordAudit(db, {
         tenantId: auth.tenantId,
         actorUserId: auth.userId,
@@ -245,7 +303,7 @@ tenantsRouter.patch('/members/:userId/role', requirePermission('members:manage')
         resourceType: 'user',
         resourceId: req.params.userId,
         requestId: (req as AuthedRequest).requestId,
-        metadata: parsed.data,
+        metadata: { previousRole: current.role, nextRole: parsed.data.role },
       });
       return r.rows[0];
     });
@@ -255,8 +313,8 @@ tenantsRouter.patch('/members/:userId/role', requirePermission('members:manage')
   }
 });
 
-// Scoped API keys
-tenantsRouter.get('/api-keys', async (req, res, next) => {
+// Scoped API keys (read-only/execution automation only; strictly gated)
+tenantsRouter.get('/api-keys', requirePermission('api_keys:read') as never, async (req, res, next) => {
   try {
     const auth = (req as AuthedRequest).auth!;
     const rows = await withTenantTx(scopeFor(auth), async (db) => {
@@ -278,10 +336,16 @@ tenantsRouter.post('/api-keys', requirePermission('api_keys:write') as never, as
     const auth = (req as AuthedRequest).auth!;
     const schema = z.object({
       name: z.string().min(2).max(80),
-      scopes: z.array(z.string().min(3)).min(1).default(['agents:read', 'executions:run']),
+      scopes: z.array(z.enum(ALLOWED_API_KEY_SCOPES)).min(1).default(['agents:read', 'executions:run']),
     });
     const parsed = schema.safeParse(req.body);
-    if (!parsed.success) throw new AppError(400, 'VALIDATION_ERROR', 'Provide an API key name and at least one scope.');
+    if (!parsed.success) {
+      throw new AppError(
+        400,
+        'VALIDATION_ERROR',
+        `Provide an API key name and allowed automation scopes (${ALLOWED_API_KEY_SCOPES.join(', ')}).`
+      );
+    }
 
     const rawKey = `ags_${crypto.randomBytes(18).toString('hex')}`;
     const prefix = rawKey.slice(0, 12);

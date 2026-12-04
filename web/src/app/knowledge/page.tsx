@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, Search, Upload } from 'lucide-react';
 import React, { useState } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { SECTION_GUIDES } from '@/components/PageGuides';
 import { Card, ErrorBanner, PageHeader, StatusPill } from '@/components/UiPrimitives';
+import { ConfirmDialog, CopyButton, FieldHint, useToast } from '@/components/UxFeedback';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -29,15 +31,24 @@ interface SearchMatch {
 export default function KnowledgePage() {
   const { tenant, can } = useAuth();
   const qc = useQueryClient();
+  const { showToast } = useToast();
 
   const [title, setTitle] = useState('');
   const [filename, setFilename] = useState('support-handbook.md');
   const [mimeType, setMimeType] = useState<'text/markdown' | 'text/plain' | 'text/csv' | 'application/json'>('text/markdown');
   const [content, setContent] = useState('');
   const [searchQuery, setSearchQuery] = useState('hardware replacement days');
+  const [docFilter, setDocFilter] = useState('');
   const [selectedDocId, setSelectedDocId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    details?: string[];
+    confirmLabel: string;
+    action: () => void;
+  } | null>(null);
 
   const docsQ = useQuery({
     queryKey: ['knowledge-docs', tenant?.id],
@@ -63,18 +74,29 @@ export default function KnowledgePage() {
       setTitle('');
       setContent('');
       setError(null);
-      setNotice('Document validated, extracted, and indexed into private organization chunks.');
+      setPendingConfirm(null);
+      setNotice('Document saved and indexed into private organization sections.');
+      showToast({ title: 'Document added to library', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['knowledge-docs', tenant?.id] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Upload failed.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Upload failed.');
+    },
   });
 
   const reindexMut = useMutation({
     mutationFn: (id: string) => apiFetch(`/api/v1/knowledge/documents/${id}/reindex`, { method: 'POST' }),
     onSuccess: () => {
-      setNotice('Document re-indexed deterministically.');
+      setPendingConfirm(null);
+      setNotice('Document re-processed and ready for search.');
+      showToast({ title: 'Document re-indexed', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['knowledge-docs', tenant?.id] });
       if (selectedDocId) void qc.invalidateQueries({ queryKey: ['knowledge-chunks', tenant?.id, selectedDocId] });
+    },
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Re-index failed.');
     },
   });
 
@@ -86,11 +108,27 @@ export default function KnowledgePage() {
       }),
   });
 
+  const visibleDocs = (docsQ.data?.documents ?? []).filter((d) =>
+    `${d.title} ${d.filename}`.toLowerCase().includes(docFilter.trim().toLowerCase())
+  );
+
   return (
     <AppShell>
       <PageHeader
         title="Knowledge library"
-        description="Upload organization documents. Data is chunked, indexed, and strictly isolated to your workspace."
+        description="Upload company handbooks, policies, and FAQs. Files stay strictly isolated inside your workspace."
+        guide={SECTION_GUIDES.knowledge}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.description ?? ''}
+        details={pendingConfirm?.details}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        loading={uploadMut.isPending || reindexMut.isPending}
+        onConfirm={() => pendingConfirm?.action()}
+        onCancel={() => setPendingConfirm(null)}
       />
 
       <ErrorBanner message={error} />
@@ -103,15 +141,15 @@ export default function KnowledgePage() {
       <div className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <Card>
-            <h2 className="text-base font-medium text-ink">Test isolated retrieval</h2>
-            <p className="mt-1 text-xs text-secondary">
-              Search across indexed chunks belonging only to {tenant?.name ?? 'your organization'}.
+            <h2 className="text-base font-semibold text-ink">Test company knowledge search</h2>
+            <p className="mt-1 text-xs leading-relaxed text-secondary">
+              Preview the exact answers your AI finds inside {tenant?.name ?? 'your company'} files.
             </p>
             <div className="mt-3 flex gap-2">
               <input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search"
+                placeholder="Ask a question like: what is our refund window?"
                 className="h-9 flex-1 rounded-lg border border-black/[0.12] px-3 text-sm"
               />
               <button
@@ -127,11 +165,16 @@ export default function KnowledgePage() {
               <div className="mt-4 space-y-2">
                 {searchMut.data.matches.map((m) => (
                   <div key={m.id} className="rounded-lg border border-black/[0.08] bg-paper p-3">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between gap-2 text-xs">
                       <span className="font-medium text-ink">{m.document_title ?? 'Document'}</span>
-                      <span className="font-mono text-accent tabular-nums">Score {m.score.toFixed(3)}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-accent tabular-nums">
+                          {m.score >= 0.45 ? 'Strong match' : 'Partial match'} ({m.score.toFixed(2)})
+                        </span>
+                        <CopyButton value={m.content} label="Copy snippet" />
+                      </div>
                     </div>
-                    <p className="mt-1 text-xs text-secondary">{m.content}</p>
+                    <p className="mt-1.5 text-xs leading-relaxed text-secondary">{m.content}</p>
                   </div>
                 ))}
               </div>
@@ -139,15 +182,27 @@ export default function KnowledgePage() {
           </Card>
 
           <Card>
-            <h2 className="text-base font-medium text-ink">Indexed documents</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-semibold text-ink">Indexed documents</h2>
+                <p className="text-xs text-secondary">Click any document title to inspect its readable text sections.</p>
+              </div>
+              <input
+                value={docFilter}
+                onChange={(e) => setDocFilter(e.target.value)}
+                placeholder="Filter files..."
+                aria-label="Filter documents"
+                className="h-8 rounded-lg border border-black/[0.12] px-2.5 text-xs"
+              />
+            </div>
             <div className="mt-3 divide-y divide-black/[0.06]">
-              {(docsQ.data?.documents ?? []).map((doc) => (
+              {visibleDocs.map((doc) => (
                 <div key={doc.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                   <div>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => setSelectedDocId(doc.id)}
+                        onClick={() => setSelectedDocId(selectedDocId === doc.id ? null : doc.id)}
                         className="text-sm font-medium text-ink hover:text-accent hover:underline"
                       >
                         {doc.title}
@@ -155,13 +210,20 @@ export default function KnowledgePage() {
                       <StatusPill status={doc.status} />
                     </div>
                     <div className="mt-1 font-mono text-xs text-muted tabular-nums">
-                      {doc.filename} · {doc.chunk_count} chunks · {doc.size_bytes} bytes
+                      {doc.filename} · {doc.chunk_count} sections · {Math.max(1, Math.round(doc.size_bytes / 1024))} KB
                     </div>
                   </div>
                   {can('knowledge:write') ? (
                     <button
                       type="button"
-                      onClick={() => reindexMut.mutate(doc.id)}
+                      onClick={() =>
+                        setPendingConfirm({
+                          title: `Re-index "${doc.title}"?`,
+                          description: 'Rebuild searchable text sections for this document.',
+                          confirmLabel: 'Re-index now',
+                          action: () => reindexMut.mutate(doc.id),
+                        })
+                      }
                       className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/[0.1] px-3 text-xs font-medium text-secondary hover:bg-raised"
                     >
                       <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -263,12 +325,24 @@ export default function KnowledgePage() {
               <button
                 type="button"
                 disabled={!can('knowledge:write') || uploadMut.isPending || title.length < 2 || content.length < 5}
-                onClick={() => uploadMut.mutate()}
+                onClick={() =>
+                  setPendingConfirm({
+                    title: `Upload & index "${title}"?`,
+                    description: `Add "${filename}" to ${tenant?.name ?? 'your workspace'} knowledge library.`,
+                    details: [
+                      'Automatically split into searchable sections',
+                      'Visible strictly to authorized users inside your organization',
+                    ],
+                    confirmLabel: 'Upload & index',
+                    action: () => uploadMut.mutate(),
+                  })
+                }
                 className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 <Upload className="h-4 w-4" strokeWidth={1.5} />
                 {uploadMut.isPending ? 'Indexing...' : 'Upload & index'}
               </button>
+              <FieldHint>Only AI builders and Organization owners can upload or re-index documents.</FieldHint>
             </div>
           </Card>
         </div>

@@ -1,23 +1,31 @@
 'use client';
 
 import React from 'react';
+import { SectionGuideControls, type SectionGuideConfig } from './UxFeedback';
 
 export function PageHeader({
   title,
   description,
   actions,
+  guide,
 }: {
   title: string;
   description: string;
   actions?: React.ReactNode;
+  guide?: SectionGuideConfig;
 }) {
   return (
     <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-black/[0.08] pb-4">
-      <div>
-        <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.015em] text-ink">{title}</h1>
-        <p className="mt-1 text-sm text-secondary">{description}</p>
+      <div className="max-w-2xl">
+        <h1 className="text-[26px] font-semibold leading-[1.2] tracking-[-0.015em] text-ink sm:text-[28px]">
+          {title}
+        </h1>
+        <p className="mt-1.5 text-[14px] leading-relaxed text-secondary">{description}</p>
       </div>
-      {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}
+      <div className="flex flex-wrap items-center gap-2">
+        {guide ? <SectionGuideControls guide={guide} /> : null}
+        {actions}
+      </div>
     </div>
   );
 }
@@ -61,13 +69,13 @@ export function StatCard({
 const STATUS_MAP: Record<string, { label: string; dot: string; text: string }> = {
   active: { label: 'Active', dot: 'bg-emerald-600', text: 'text-emerald-700' },
   completed: { label: 'Completed', dot: 'bg-emerald-600', text: 'text-emerald-700' },
-  indexed: { label: 'Indexed', dot: 'bg-emerald-600', text: 'text-emerald-700' },
+  indexed: { label: 'Ready to search', dot: 'bg-emerald-600', text: 'text-emerald-700' },
   approved: { label: 'Approved', dot: 'bg-emerald-600', text: 'text-emerald-700' },
-  healthy: { label: 'Healthy', dot: 'bg-emerald-600', text: 'text-emerald-700' },
-  simulated_paid: { label: 'Paid (Simulated)', dot: 'bg-emerald-600', text: 'text-emerald-700' },
+  healthy: { label: 'Online', dot: 'bg-emerald-600', text: 'text-emerald-700' },
+  simulated_paid: { label: 'Paid (Practice)', dot: 'bg-emerald-600', text: 'text-emerald-700' },
   waiting_approval: { label: 'Needs approval', dot: 'bg-amber-500', text: 'text-amber-700' },
   pending: { label: 'Pending', dot: 'bg-amber-500', text: 'text-amber-700' },
-  simulated_open: { label: 'Open (Simulated)', dot: 'bg-amber-500', text: 'text-amber-700' },
+  simulated_open: { label: 'Open (Practice)', dot: 'bg-amber-500', text: 'text-amber-700' },
   running: { label: 'Running', dot: 'bg-accent', text: 'text-accent' },
   draft: { label: 'Draft', dot: 'bg-zinc-400', text: 'text-secondary' },
   archived: { label: 'Archived', dot: 'bg-zinc-400', text: 'text-muted' },

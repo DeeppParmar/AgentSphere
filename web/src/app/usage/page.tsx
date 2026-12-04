@@ -4,7 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw, Save } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { AppShell } from '@/components/AppShell';
+import { SECTION_GUIDES } from '@/components/PageGuides';
 import { Card, ErrorBanner, PageHeader, StatCard, StatusPill } from '@/components/UiPrimitives';
+import { ConfirmDialog, FieldHint, useToast } from '@/components/UxFeedback';
 import { ApiError, apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 
@@ -23,6 +25,7 @@ interface InvoiceRow {
 export default function UsagePage() {
   const { tenant, can } = useAuth();
   const qc = useQueryClient();
+  const { showToast } = useToast();
 
   const [dailyLimit, setDailyLimit] = useState(120000);
   const [monthlyLimit, setMonthlyLimit] = useState(2500000);
@@ -31,6 +34,14 @@ export default function UsagePage() {
   const [selectedPlan, setSelectedPlan] = useState<'starter' | 'growth' | 'enterprise'>('growth');
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    title: string;
+    description: string;
+    details?: string[];
+    tone?: 'default' | 'warning';
+    confirmLabel: string;
+    action: () => void;
+  } | null>(null);
 
   const summaryQ = useQuery({
     queryKey: ['usage-summary', tenant?.id],
@@ -76,10 +87,15 @@ export default function UsagePage() {
       }),
     onSuccess: () => {
       setError(null);
+      setPendingConfirm(null);
       setNotice('Usage limits saved and enforced on all subsequent runs.');
+      showToast({ title: 'Organization limits updated', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['usage-summary', tenant?.id] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Unable to save limits.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Unable to save limits.');
+    },
   });
 
   const simulateMut = useMutation({
@@ -90,18 +106,36 @@ export default function UsagePage() {
       }),
     onSuccess: () => {
       setError(null);
-      setNotice('Simulated monthly billing statement updated.');
+      setPendingConfirm(null);
+      setNotice('Practice billing statement updated.');
+      showToast({ title: 'Practice invoice updated', tone: 'success' });
       void qc.invalidateQueries({ queryKey: ['billing-invoices', tenant?.id] });
       void qc.invalidateQueries({ queryKey: ['usage-summary', tenant?.id] });
     },
-    onError: (err) => setError(err instanceof ApiError ? err.message : 'Unable to simulate billing.'),
+    onError: (err) => {
+      setPendingConfirm(null);
+      setError(err instanceof ApiError ? err.message : 'Unable to simulate billing.');
+    },
   });
 
   return (
     <AppShell>
       <PageHeader
         title="Usage limits & billing simulation"
-        description="Control daily token ceilings, concurrent runs, and simulated subscription invoices."
+        description="Control daily AI usage ceilings, simultaneous run limits, and practice monthly statements safely."
+        guide={SECTION_GUIDES.usage}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        title={pendingConfirm?.title ?? ''}
+        description={pendingConfirm?.description ?? ''}
+        details={pendingConfirm?.details}
+        tone={pendingConfirm?.tone}
+        confirmLabel={pendingConfirm?.confirmLabel}
+        loading={saveLimitsMut.isPending || simulateMut.isPending}
+        onConfirm={() => pendingConfirm?.action()}
+        onCancel={() => setPendingConfirm(null)}
       />
 
       <ErrorBanner message={error} />
@@ -132,13 +166,15 @@ export default function UsagePage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-5">
-          <h2 className="text-base font-medium text-ink">Hard usage limits</h2>
-          <p className="mt-1 text-xs text-secondary">
-            Runs are blocked server-side before exceeding your organization budget.
+          <h2 className="text-base font-semibold text-ink">Hard usage limits</h2>
+          <p className="mt-1 text-xs leading-relaxed text-secondary">
+            {can('billing:manage')
+              ? 'New AI runs are blocked automatically before exceeding these caps.'
+              : 'Read-only preview — only Organization owners can adjust budget caps or plan settings.'}
           </p>
           <div className="mt-4 space-y-3">
             <div>
-              <label className="block text-xs font-medium text-ink">Daily token limit</label>
+              <label className="block text-xs font-medium text-ink">Daily AI usage cap (tokens)</label>
               <input
                 type="number"
                 value={dailyLimit}
@@ -146,9 +182,10 @@ export default function UsagePage() {
                 onChange={(e) => setDailyLimit(Number(e.target.value))}
                 className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm tabular-nums disabled:bg-raised"
               />
+              <FieldHint>Stops extra traffic after ~{Math.round((dailyLimit * 0.75) / 1000).toLocaleString()}k words per day.</FieldHint>
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink">Monthly token limit</label>
+              <label className="block text-xs font-medium text-ink">Monthly AI usage cap (tokens)</label>
               <input
                 type="number"
                 value={monthlyLimit}
@@ -158,7 +195,9 @@ export default function UsagePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink">Monthly budget cap (cents)</label>
+              <label className="block text-xs font-medium text-ink">
+                Monthly budget cap (cents · equals ${(budgetCents / 100).toFixed(2)})
+              </label>
               <input
                 type="number"
                 value={budgetCents}
@@ -168,7 +207,7 @@ export default function UsagePage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-ink">Max concurrent runs</label>
+              <label className="block text-xs font-medium text-ink">Simultaneous runs allowed</label>
               <input
                 type="number"
                 value={maxConcurrent}
@@ -176,12 +215,27 @@ export default function UsagePage() {
                 onChange={(e) => setMaxConcurrent(Number(e.target.value))}
                 className="mt-1 h-9 w-full rounded-lg border border-black/[0.12] px-3 text-sm tabular-nums disabled:bg-raised"
               />
+              <FieldHint>Prevents too many parallel workflow runs at once.</FieldHint>
             </div>
             {can('billing:manage') ? (
               <button
                 type="button"
                 disabled={saveLimitsMut.isPending}
-                onClick={() => saveLimitsMut.mutate()}
+                onClick={() =>
+                  setPendingConfirm({
+                    title: 'Update organization usage limits?',
+                    description: 'These limits take effect immediately on all subsequent AI runs.',
+                    details: [
+                      `Daily cap: ${dailyLimit.toLocaleString()} tokens`,
+                      `Monthly cap: ${monthlyLimit.toLocaleString()} tokens`,
+                      `Monthly spend ceiling: $${(budgetCents / 100).toFixed(2)}`,
+                      `Max parallel runs: ${maxConcurrent}`,
+                    ],
+                    tone: 'warning',
+                    confirmLabel: 'Save usage limits',
+                    action: () => saveLimitsMut.mutate(),
+                  })
+                }
                 className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-white hover:bg-accent-hover disabled:opacity-50"
               >
                 <Save className="h-4 w-4" strokeWidth={1.5} />
@@ -198,7 +252,7 @@ export default function UsagePage() {
               <p className="text-xs text-secondary">{invoicesQ.data?.simulationNotice}</p>
             </div>
             {can('billing:manage') ? (
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <select
                   aria-label="Simulated plan"
                   value={selectedPlan}
@@ -211,7 +265,14 @@ export default function UsagePage() {
                 </select>
                 <button
                   type="button"
-                  onClick={() => simulateMut.mutate(false)}
+                  onClick={() =>
+                    setPendingConfirm({
+                      title: 'Recalculate practice statement?',
+                      description: `Switch simulated plan to "${selectedPlan}" and refresh this month's practice invoice.`,
+                      confirmLabel: 'Recalculate',
+                      action: () => simulateMut.mutate(false),
+                    })
+                  }
                   className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-black/[0.1] bg-raised px-3 text-xs font-medium text-ink hover:bg-black/[0.05]"
                 >
                   <RefreshCw className="h-3.5 w-3.5" strokeWidth={1.5} />
@@ -219,7 +280,14 @@ export default function UsagePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => simulateMut.mutate(true)}
+                  onClick={() =>
+                    setPendingConfirm({
+                      title: 'Mark practice invoice as paid?',
+                      description: `Updates the current "${selectedPlan}" statement status to Paid (Practice). Zero real money is charged.`,
+                      confirmLabel: 'Mark paid (practice)',
+                      action: () => simulateMut.mutate(true),
+                    })
+                  }
                   className="inline-flex h-8 items-center rounded-lg bg-accent px-3 text-xs font-medium text-white hover:bg-accent-hover"
                 >
                   Mark simulated paid

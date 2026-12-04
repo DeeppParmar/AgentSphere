@@ -1,7 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Eye, EyeOff, ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import React, { useState } from 'react';
 import { useForm } from 'react-hook-form';
@@ -22,13 +22,14 @@ const DEMO_ACCOUNTS: Array<{
   org: string;
   role: UserRole;
   tenantSlug: string;
+  badge: string;
 }> = [
-  { email: 'owner@northstar.demo', org: 'Northstar Operations', role: 'organization_owner', tenantSlug: 'northstar' },
-  { email: 'builder@northstar.demo', org: 'Northstar Operations', role: 'ai_builder', tenantSlug: 'northstar' },
-  { email: 'operator@northstar.demo', org: 'Northstar Operations', role: 'workflow_operator', tenantSlug: 'northstar' },
-  { email: 'auditor@northstar.demo', org: 'Northstar Operations', role: 'auditor', tenantSlug: 'northstar' },
-  { email: 'admin@agentsphere.demo', org: 'Platform Governance', role: 'platform_admin', tenantSlug: 'northstar' },
-  { email: 'owner@helios.demo', org: 'Helios Retail Group', role: 'organization_owner', tenantSlug: 'helios' },
+  { email: 'owner@northstar.demo', org: 'Northstar Operations', role: 'organization_owner', tenantSlug: 'northstar', badge: 'Company owner' },
+  { email: 'builder@northstar.demo', org: 'Northstar Operations', role: 'ai_builder', tenantSlug: 'northstar', badge: 'Builds & edits AI' },
+  { email: 'operator@northstar.demo', org: 'Northstar Operations', role: 'workflow_operator', tenantSlug: 'northstar', badge: 'Runs & approves' },
+  { email: 'auditor@northstar.demo', org: 'Northstar Operations', role: 'auditor', tenantSlug: 'northstar', badge: 'Read-only review' },
+  { email: 'admin@agentsphere.demo', org: 'Platform Governance', role: 'platform_admin', tenantSlug: 'northstar', badge: 'All workspaces' },
+  { email: 'owner@helios.demo', org: 'Helios Retail Group', role: 'organization_owner', tenantSlug: 'helios', badge: 'Second company' },
 ];
 
 export default function LoginPage() {
@@ -36,6 +37,7 @@ export default function LoginPage() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -101,12 +103,22 @@ export default function LoginPage() {
               <label htmlFor="password" className="block text-[13px] font-medium text-ink">
                 Password
               </label>
-              <input
-                id="password"
-                type="password"
-                {...register('password')}
-                className="mt-1.5 h-10 w-full rounded-lg border border-black/[0.12] bg-surface px-3 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
-              />
+              <div className="relative mt-1.5">
+                <input
+                  id="password"
+                  type={showPassword ? 'text' : 'password'}
+                  {...register('password')}
+                  className="h-10 w-full rounded-lg border border-black/[0.12] bg-surface pl-3 pr-10 text-sm text-ink focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/15"
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1 text-secondary hover:bg-raised hover:text-ink"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" strokeWidth={1.5} /> : <Eye className="h-4 w-4" strokeWidth={1.5} />}
+                </button>
+              </div>
               {errors.password ? <p className="mt-1 text-xs text-red-600">{errors.password.message}</p> : null}
             </div>
 
@@ -155,7 +167,12 @@ export default function LoginPage() {
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-secondary">{info.summary}</p>
                     </div>
-                    <div className="mt-2 font-mono text-[11px] text-muted">{acct.email}</div>
+                    <div className="mt-2 flex items-center justify-between gap-2">
+                      <span className="font-mono text-[11px] text-muted">{acct.email}</span>
+                      <span className="rounded border border-black/[0.08] bg-surface px-1.5 py-0.5 text-[11px] font-medium text-ink">
+                        {acct.badge}
+                      </span>
+                    </div>
                   </button>
                 );
               })}

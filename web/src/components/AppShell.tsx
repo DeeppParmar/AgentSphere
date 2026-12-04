@@ -23,40 +23,103 @@ import { ROLE_LABELS, useAuth } from '@/lib/auth';
 interface NavItem {
   href: string;
   label: string;
+  hint: string;
   icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
-  permission?: string;
+  requiredAny?: string[];
 }
 
 const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
   {
     title: 'Workspace',
     items: [
-      { href: '/dashboard', label: 'Overview', icon: LayoutDashboard },
-      { href: '/agents', label: 'Agents & Workflows', icon: Bot },
-      { href: '/prompts', label: 'Prompt Versions', icon: FileCode2 },
-      { href: '/tools', label: 'Tool Registry', icon: Wrench },
-      { href: '/knowledge', label: 'Knowledge Library', icon: BookOpen },
+      { href: '/dashboard', label: 'Overview', hint: 'Usage & recent activity', icon: LayoutDashboard },
+      {
+        href: '/agents',
+        label: 'Agents & Workflows',
+        hint: 'Design & run AI assistants',
+        icon: Bot,
+        requiredAny: ['agents:read'],
+      },
+      {
+        href: '/prompts',
+        label: 'Prompt Versions',
+        hint: 'AI rules & history',
+        icon: FileCode2,
+        requiredAny: ['agents:read'],
+      },
+      {
+        href: '/tools',
+        label: 'Tool Registry',
+        hint: 'Allowed actions & safety',
+        icon: Wrench,
+        requiredAny: ['agents:read'],
+      },
+      {
+        href: '/knowledge',
+        label: 'Knowledge Library',
+        hint: 'Private company docs',
+        icon: BookOpen,
+        requiredAny: ['agents:read'],
+      },
     ],
   },
   {
     title: 'Operations',
     items: [
-      { href: '/executions', label: 'Execution Traces', icon: Activity },
-      { href: '/approvals', label: 'Human Approvals', icon: ShieldCheck },
-      { href: '/usage', label: 'Usage & Billing', icon: CreditCard },
+      {
+        href: '/executions',
+        label: 'Execution Traces',
+        hint: 'Step-by-step run history',
+        icon: Activity,
+        requiredAny: ['executions:read'],
+      },
+      {
+        href: '/approvals',
+        label: 'Human Approvals',
+        hint: 'Review paused actions',
+        icon: ShieldCheck,
+        requiredAny: ['executions:read'],
+      },
+      {
+        href: '/usage',
+        label: 'Usage & Billing',
+        hint: 'Budgets & limits',
+        icon: CreditCard,
+        requiredAny: ['usage:read'],
+      },
     ],
   },
   {
     title: 'Governance',
     items: [
-      { href: '/providers', label: 'Providers & Safety', icon: ShieldAlert },
-      { href: '/admin', label: 'Organization & Roles', icon: Users },
+      {
+        href: '/providers',
+        label: 'Providers & Safety',
+        hint: 'AI engines & key vault',
+        icon: ShieldAlert,
+        requiredAny: ['secrets:read'],
+      },
+      {
+        href: '/admin',
+        label: 'Organization & Roles',
+        hint: 'Team permissions & logs',
+        icon: Users,
+        requiredAny: ['members:read', 'members:manage', 'audit:read', 'tenants:manage'],
+      },
     ],
   },
 ];
 
+const ROLE_SCOPE_BADGE: Record<string, string> = {
+  organization_owner: 'Full org control',
+  ai_builder: 'Builder access',
+  workflow_operator: 'Operator & approver',
+  auditor: 'Read-only reviewer',
+  platform_admin: 'Platform oversight',
+};
+
 export function AppShell({ children }: { children: React.ReactNode }) {
-  const { user, tenant, loading, logout } = useAuth();
+  const { user, tenant, loading, logout, can } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -77,8 +140,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const roleInfo = ROLE_LABELS[user.role];
 
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !item.requiredAny || item.requiredAny.some((perm) => can(perm))
+    ),
+  })).filter((group) => group.items.length > 0);
+
   const sidebarContent = (
-    <div className="flex h-full flex-col justify-between px-4 py-4">
+    <div className="flex h-full flex-col justify-between overflow-y-auto px-4 py-4">
       <div>
         <div className="flex items-center justify-between px-2 pb-4">
           <Link href="/dashboard" className="flex items-center gap-2.5">
@@ -89,19 +159,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </Link>
         </div>
 
-        <div className="mb-4 rounded-lg border border-black/[0.08] bg-raised px-3 py-2.5">
-          <div className="text-xs text-muted">Organization</div>
-          <div className="truncate text-[13px] font-medium text-ink">{tenant?.name ?? 'Workspace'}</div>
-          <div className="mt-1 flex items-center gap-1.5 text-xs text-accent">
-            <span className="h-1.5 w-1.5 rounded-full bg-accent" />
-            <span>{roleInfo.label}</span>
+        <div className="mb-4 rounded-xl border border-black/[0.08] bg-raised px-3 py-2.5">
+          <div className="text-[11px] font-medium uppercase tracking-wide text-secondary">Organization</div>
+          <div className="truncate text-[13px] font-semibold text-ink">{tenant?.name ?? 'Workspace'}</div>
+          <div className="mt-1.5 flex items-center justify-between gap-1.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-medium text-accent">
+              <span className="h-1.5 w-1.5 rounded-full bg-accent" />
+              {roleInfo.label}
+            </span>
           </div>
+          <div className="mt-0.5 text-[11px] text-secondary">{ROLE_SCOPE_BADGE[user.role] ?? 'Scoped role'}</div>
         </div>
 
-        <nav aria-label="Primary navigation" className="space-y-5">
-          {NAV_GROUPS.map((group) => (
+        <nav aria-label="Primary navigation" className="space-y-4">
+          {visibleGroups.map((group) => (
             <div key={group.title}>
-              <div className="mb-1.5 px-2 text-xs font-medium text-muted">{group.title}</div>
+              <div className="mb-1.5 px-2 text-[11px] font-semibold uppercase tracking-wide text-secondary">
+                {group.title}
+              </div>
               <div className="space-y-0.5">
                 {group.items.map((item) => {
                   const Icon = item.icon;
@@ -110,6 +185,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     <Link
                       key={item.href}
                       href={item.href}
+                      title={item.hint}
                       onClick={() => setMobileOpen(false)}
                       className={`flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-[14px] transition-colors duration-150 ease-craft ${
                         active
