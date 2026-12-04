@@ -24,12 +24,12 @@ const DEMO_ACCOUNTS: Array<{
   tenantSlug: string;
   badge: string;
 }> = [
-  { email: 'owner@northstar.demo', org: 'Northstar Operations', role: 'organization_owner', tenantSlug: 'northstar', badge: 'Company owner' },
-  { email: 'builder@northstar.demo', org: 'Northstar Operations', role: 'ai_builder', tenantSlug: 'northstar', badge: 'Builds & edits AI' },
-  { email: 'operator@northstar.demo', org: 'Northstar Operations', role: 'workflow_operator', tenantSlug: 'northstar', badge: 'Runs & approves' },
-  { email: 'auditor@northstar.demo', org: 'Northstar Operations', role: 'auditor', tenantSlug: 'northstar', badge: 'Read-only review' },
-  { email: 'admin@agentsphere.demo', org: 'Platform Governance', role: 'platform_admin', tenantSlug: 'northstar', badge: 'All workspaces' },
-  { email: 'owner@helios.demo', org: 'Helios Retail Group', role: 'organization_owner', tenantSlug: 'helios', badge: 'Second company' },
+  { email: 'owner@northstar.demo', org: 'Northstar Operations', role: 'organization_owner', tenantSlug: 'northstar', badge: 'Tier 4 · Owner' },
+  { email: 'builder@northstar.demo', org: 'Northstar Operations', role: 'ai_builder', tenantSlug: 'northstar', badge: 'Tier 3 · Builder' },
+  { email: 'operator@northstar.demo', org: 'Northstar Operations', role: 'workflow_operator', tenantSlug: 'northstar', badge: 'Tier 2 · Operator' },
+  { email: 'auditor@northstar.demo', org: 'Northstar Operations', role: 'auditor', tenantSlug: 'northstar', badge: 'Tier 1 · Audit' },
+  { email: 'admin@agentsphere.demo', org: 'Platform Governance', role: 'platform_admin', tenantSlug: 'northstar', badge: 'Tier 5 · Platform' },
+  { email: 'owner@helios.demo', org: 'Helios Retail Group', role: 'organization_owner', tenantSlug: 'helios', badge: 'Tier 4 · Second org' },
 ];
 
 export default function LoginPage() {

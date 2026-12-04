@@ -45,12 +45,28 @@ interface TenantRow {
 
 interface RoleMatrixItem {
   role: UserRole;
+  rank: number;
+  tierLabel: string;
+  scopeBoundary: string;
   label: string;
   tagline: string;
   canSummary: string[];
   cannotSummary: string[];
   permissions: string[];
 }
+
+const CAPABILITY_ROWS: Array<{ perm: string; label: string; category: string }> = [
+  { perm: 'tenants:manage', label: 'Create & suspend companies (Cross-org)', category: 'Platform Governance' },
+  { perm: 'members:manage', label: 'Invite teammates & assign Tiers 1–4', category: 'Org Administration' },
+  { perm: 'api_keys:write', label: 'Create & revoke scoped API keys', category: 'Org Administration' },
+  { perm: 'billing:manage', label: 'Edit usage limits & billing plans', category: 'Org Administration' },
+  { perm: 'secrets:write', label: 'Add or delete encrypted provider keys', category: 'Org Administration' },
+  { perm: 'agents:write', label: 'Edit AI assistants, prompts, tools & docs', category: 'AI Engineering' },
+  { perm: 'executions:run', label: 'Run AI workflows', category: 'Daily Operations' },
+  { perm: 'approvals:decide', label: 'Approve or reject paused sensitive actions', category: 'Daily Operations' },
+  { perm: 'audit:read', label: 'Inspect immutable security audit trail', category: 'Compliance' },
+  { perm: 'agents:read', label: 'Read-only view of org AI & traces', category: 'Compliance' },
+];
 
 const AUDIT_FRIENDLY: Record<string, string> = {
   'auth.login': 'Signed in',
@@ -535,31 +551,46 @@ export default function AdminPage() {
             </Card>
           </div>
 
-          {/* Plain-English Role & Permission Guide */}
+          {/* 5-Tier Role Hierarchy Ladder & Capability Comparison Matrix */}
           {(rolesMatrixQ.data?.roles ?? []).length > 0 ? (
             <Card className="mt-6">
-              <div className="flex items-center gap-2 border-b border-black/[0.08] pb-3">
-                <ShieldCheck className="h-4 w-4 text-accent" strokeWidth={1.75} />
-                <div>
-                  <h2 className="text-base font-semibold text-ink">Role permissions & boundaries guide</h2>
-                  <p className="text-xs text-secondary">
-                    Clear rules enforced on every API call and screen — no role can override these boundaries.
-                  </p>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/[0.08] pb-3">
+                <div className="flex items-center gap-2">
+                  <ShieldCheck className="h-4 w-4 text-accent" strokeWidth={1.75} />
+                  <div>
+                    <h2 className="text-base font-semibold text-ink">Role permissions & boundaries guide</h2>
+                    <p className="text-xs text-secondary">
+                      Strict 5-tier hierarchy separating Platform Governance (Tier 5) from Workspace Operations (Tiers 1–4) — no role overlaps or overrides.
+                    </p>
+                  </div>
                 </div>
+                <span className="rounded-md border border-black/[0.08] bg-raised px-2.5 py-1 text-xs font-medium text-ink">
+                  Tier 0: Automation API keys (Read / Run only)
+                </span>
               </div>
+
               <div className="mt-4 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
                 {(rolesMatrixQ.data?.roles ?? []).map((rm) => (
-                  <div key={rm.role} className="rounded-xl border border-black/[0.08] bg-paper p-4">
+                  <div
+                    key={rm.role}
+                    className={`rounded-xl border p-4 ${
+                      user?.role === rm.role ? 'border-accent bg-surface shadow-sm' : 'border-black/[0.08] bg-paper'
+                    }`}
+                  >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-sm font-semibold text-ink">{rm.label}</span>
+                      <span className="rounded bg-raised px-2 py-0.5 text-[11px] font-semibold text-ink">
+                        {rm.tierLabel}
+                      </span>
                       {user?.role === rm.role ? (
-                        <span className="rounded bg-[#0f766e]/10 px-2 py-0.5 text-[11px] font-medium text-accent">
+                        <span className="rounded bg-[#0f766e]/10 px-2 py-0.5 text-[11px] font-semibold text-accent">
                           Your role
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-xs leading-relaxed text-secondary">{rm.tagline}</p>
-                    <div className="mt-3 space-y-1">
+                    <div className="mt-2 text-sm font-semibold text-ink">{rm.label}</div>
+                    <div className="mt-0.5 text-[11px] font-medium text-accent">{rm.scopeBoundary}</div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-secondary">{rm.tagline}</p>
+                    <div className="mt-3 space-y-1 border-t border-black/[0.06] pt-2.5">
                       {rm.canSummary.map((c, idx) => (
                         <div key={idx} className="flex items-start gap-1.5 text-xs text-ink">
                           <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-700" strokeWidth={1.75} />
@@ -575,6 +606,55 @@ export default function AdminPage() {
                     </div>
                   </div>
                 ))}
+              </div>
+
+              {/* Clean side-by-side matrix comparing all 5 tiers */}
+              <div className="mt-6 overflow-x-auto rounded-xl border border-black/[0.08]">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="border-b border-black/[0.08] bg-paper text-ink">
+                      <th className="py-2.5 pl-4 pr-3 font-semibold">Capability</th>
+                      {(rolesMatrixQ.data?.roles ?? []).map((rm) => (
+                        <th key={rm.role} className="px-3 py-2.5 text-center font-semibold">
+                          <div>T{rm.rank}</div>
+                          <div className="font-normal text-secondary">{rm.label}</div>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-black/[0.06] bg-surface">
+                    {CAPABILITY_ROWS.map((row) => (
+                      <tr key={row.perm}>
+                        <td className="py-2.5 pl-4 pr-3">
+                          <div className="font-medium text-ink">{row.label}</div>
+                          <div className="text-[11px] text-secondary">{row.category}</div>
+                        </td>
+                        {(rolesMatrixQ.data?.roles ?? []).map((rm) => {
+                          const allowed = rm.permissions.includes(row.perm);
+                          return (
+                            <td key={rm.role} className="px-3 py-2.5 text-center">
+                              {allowed ? (
+                                <span
+                                  aria-label={`${rm.label}: Allowed`}
+                                  className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-50 text-emerald-700"
+                                >
+                                  ✓
+                                </span>
+                              ) : (
+                                <span
+                                  aria-label={`${rm.label}: Blocked`}
+                                  className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-raised text-secondary"
+                                >
+                                  —
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </Card>
           ) : null}

@@ -27,26 +27,39 @@ export interface AuthTenant {
   status?: string;
 }
 
-export const ROLE_LABELS: Record<UserRole, { label: string; summary: string }> = {
+export const ROLE_LABELS: Record<
+  UserRole,
+  { rank: number; tierLabel: string; label: string; summary: string }
+> = {
+  platform_admin: {
+    rank: 5,
+    tierLabel: 'Tier 5 · Platform Governance',
+    label: 'Platform administrator',
+    summary: 'Cross-company workspace lifecycle & oversight (does not touch customer keys, approvals, or billing)',
+  },
   organization_owner: {
+    rank: 4,
+    tierLabel: 'Tier 4 · Workspace Owner',
     label: 'Organization owner',
-    summary: 'Manages team roles, usage budgets, billing simulation, API keys, and approvals',
+    summary: 'Full control inside one organization: team roles (Tiers 1–4), billing, keys, API keys & approvals',
   },
   ai_builder: {
+    rank: 3,
+    tierLabel: 'Tier 3 · AI Engineering',
     label: 'AI builder',
-    summary: 'Designs agents, edits prompts, connects tools, uploads knowledge, and runs tests',
+    summary: 'Designs AI assistants, edits prompts, connects tools, uploads knowledge, and runs tests',
   },
   workflow_operator: {
+    rank: 2,
+    tierLabel: 'Tier 2 · Daily Operations',
     label: 'Workflow operator',
-    summary: 'Runs workflows, inspects execution traces, and approves or rejects paused tool calls',
+    summary: 'Runs approved workflows, inspects traces, and approves or rejects paused write actions',
   },
   auditor: {
+    rank: 1,
+    tierLabel: 'Tier 1 · Compliance Read-Only',
     label: 'Auditor',
-    summary: 'Read-only access to execution traces, prompt history, usage reports, and audit logs',
-  },
-  platform_admin: {
-    label: 'Platform administrator',
-    summary: 'Oversees all organizations, suspends or creates tenants, and monitors provider health',
+    summary: 'Strict read-only review of traces, prompts, team list, usage, and immutable audit logs',
   },
 };
 

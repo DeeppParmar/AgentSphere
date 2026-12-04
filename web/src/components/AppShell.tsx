@@ -111,11 +111,11 @@ const NAV_GROUPS: Array<{ title: string; items: NavItem[] }> = [
 ];
 
 const ROLE_SCOPE_BADGE: Record<string, string> = {
-  organization_owner: 'Full org control',
-  ai_builder: 'Builder access',
-  workflow_operator: 'Operator & approver',
-  auditor: 'Read-only reviewer',
-  platform_admin: 'Platform oversight',
+  platform_admin: 'Tier 5 · Platform governance',
+  organization_owner: 'Tier 4 · Workspace owner',
+  ai_builder: 'Tier 3 · AI engineering',
+  workflow_operator: 'Tier 2 · Daily ops & approvals',
+  auditor: 'Tier 1 · Read-only audit',
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {

@@ -69,10 +69,14 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     await expect(page.getByText('Northstar Return & SLA Policy').first()).toBeVisible();
     await page.screenshot({ path: '../evidence/screenshots/knowledge.png', fullPage: true });
 
-    // 6. Check Usage & Billing simulation
+    // 6. Check Usage & Billing simulation + Invoice Receipt modal
     await page.getByRole('link', { name: 'Usage & Billing' }).click();
     await page.waitForURL('**/usage');
     await expect(page.getByRole('heading', { name: 'Billing simulation', exact: true })).toBeVisible();
+    await expect(page.getByText('Plans & practice pricing')).toBeVisible();
+    await page.getByRole('button', { name: 'View' }).first().click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    await page.getByRole('button', { name: 'Close invoice receipt' }).click();
 
     // 7. Check Organization, Roles & Audit Log + Axe accessibility check
     await page.getByRole('link', { name: 'Organization & Roles' }).click();
@@ -113,6 +117,17 @@ test.describe('AgentSphere Full-Stack Serverless E2E & Accessibility', () => {
     await page.getByRole('link', { name: 'Organization & Roles' }).click();
     await page.waitForURL('**/admin');
     await expect(page.getByText('Role permissions & boundaries guide')).toBeVisible();
+    await expect(page.getByRole('button', { name: /Create key/i })).toHaveCount(0);
+
+    // 10. Sign out and verify Platform Admin (Tier 5) separation from customer secrets & keys
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await page.waitForURL('**/login');
+    await page.getByRole('button', { name: /Platform administrator/i }).click();
+    await page.waitForURL('**/dashboard');
+    await expect(page.getByRole('link', { name: 'Providers & Safety' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Organization & Roles' }).click();
+    await page.waitForURL('**/admin');
+    await expect(page.getByText('Platform organizations (Platform administrator)')).toBeVisible();
     await expect(page.getByRole('button', { name: /Create key/i })).toHaveCount(0);
   });
 });

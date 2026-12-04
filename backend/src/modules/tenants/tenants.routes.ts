@@ -7,8 +7,10 @@ import { authenticate, requirePermission } from '../../security/authMiddleware.j
 import {
   ALLOWED_API_KEY_SCOPES,
   ROLE_DEFINITIONS,
+  ROLE_RANK,
   scopeFor,
   type AuthedRequest,
+  type UserRole,
 } from '../../security/rbac.js';
 import { hashPassword, sha256Hex } from '../../utils/crypto.js';
 import { AppError } from '../../utils/errors.js';
@@ -272,8 +274,11 @@ tenantsRouter.patch('/members/:userId/role', requirePermission('members:manage')
       );
       const current = currentRes.rows[0];
       if (!current) throw new AppError(404, 'MEMBER_NOT_FOUND', 'Member does not belong to this organization.');
-      if (current.role === 'platform_admin') {
-        throw new AppError(403, 'PROTECTED_ROLE', 'Platform administrator role cannot be overridden or downgraded.');
+      if (current.role === 'platform_admin' || (ROLE_RANK[current.role as UserRole] ?? 0) > ROLE_RANK[auth.role]) {
+        throw new AppError(403, 'PROTECTED_ROLE', 'You cannot modify a role higher than or above your workspace tier.');
+      }
+      if (ROLE_RANK[parsed.data.role] > ROLE_RANK[auth.role]) {
+        throw new AppError(403, 'HIERARCHY_VIOLATION', 'You cannot assign a role higher than your own hierarchy tier.');
       }
       if (current.role === 'organization_owner' && parsed.data.role !== 'organization_owner') {
         const ownersCount = await db.query<{ count: string }>(

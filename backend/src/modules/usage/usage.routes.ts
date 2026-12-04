@@ -9,10 +9,31 @@ import { AppError } from '../../utils/errors.js';
 export const usageRouter = Router();
 usageRouter.use(authenticate as never);
 
-const PLAN_PRICING: Record<string, { baseFeeCents: number; includedTokens: number; overagePer1kCents: number }> = {
-  starter: { baseFeeCents: 2900, includedTokens: 500_000, overagePer1kCents: 2 },
-  growth: { baseFeeCents: 9900, includedTokens: 2_500_000, overagePer1kCents: 1.5 },
-  enterprise: { baseFeeCents: 29900, includedTokens: 10_000_000, overagePer1kCents: 1 },
+const PLAN_PRICING: Record<
+  string,
+  { label: string; baseFeeCents: number; includedTokens: number; overagePer1kCents: number; summary: string }
+> = {
+  starter: {
+    label: 'Starter',
+    baseFeeCents: 2900,
+    includedTokens: 500_000,
+    overagePer1kCents: 2,
+    summary: 'For small pilot teams getting started with safe AI workflows.',
+  },
+  growth: {
+    label: 'Growth',
+    baseFeeCents: 9900,
+    includedTokens: 2_500_000,
+    overagePer1kCents: 1.5,
+    summary: 'For growing operations needing higher token quotas and multi-agent tools.',
+  },
+  enterprise: {
+    label: 'Enterprise',
+    baseFeeCents: 29900,
+    includedTokens: 10_000_000,
+    overagePer1kCents: 1,
+    summary: 'High-volume governance with the lowest overage rate and top concurrency.',
+  },
 };
 
 usageRouter.get('/summary', requirePermission('usage:read') as never, async (req, res, next) => {
@@ -103,7 +124,8 @@ usageRouter.get('/billing/invoices', requirePermission('usage:read') as never, a
     });
     res.json({
       invoices,
-      simulationNotice: 'Billing figures are simulated for capacity planning and assessment verification. No real charges occur.',
+      planCatalog: PLAN_PRICING,
+      simulationNotice: 'Billing figures are simulated for capacity planning and demonstration. No real charges occur.',
     });
   } catch (err) {
     next(err);

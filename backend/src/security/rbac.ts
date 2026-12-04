@@ -53,6 +53,14 @@ const ALL_PERMS: Permission[] = [
   'tenants:manage',
 ];
 
+export const ROLE_RANK: Record<UserRole, number> = {
+  auditor: 1,
+  workflow_operator: 2,
+  ai_builder: 3,
+  organization_owner: 4,
+  platform_admin: 5,
+};
+
 export const ROLE_PERMISSIONS: Record<UserRole, Set<Permission>> = {
   organization_owner: new Set(ALL_PERMS.filter((p) => p !== 'tenants:manage')),
   ai_builder: new Set([
@@ -74,7 +82,8 @@ export const ROLE_PERMISSIONS: Record<UserRole, Set<Permission>> = {
     'usage:read',
   ]),
   auditor: new Set(['agents:read', 'executions:read', 'usage:read', 'audit:read', 'members:read']),
-  platform_admin: new Set(ALL_PERMS),
+  // Platform Admin governs multi-tenant workspaces & read-only oversight only (no customer ops/secrets/billing edits)
+  platform_admin: new Set(['tenants:manage', 'agents:read', 'executions:read', 'usage:read', 'audit:read', 'members:read']),
 };
 
 export interface AuthContext {
@@ -104,6 +113,9 @@ export type AuthedRequest = Request & {
 
 export interface RoleDefinitionMeta {
   role: UserRole;
+  rank: number;
+  tierLabel: string;
+  scopeBoundary: string;
   label: string;
   tagline: string;
   canSummary: string[];
@@ -113,71 +125,91 @@ export interface RoleDefinitionMeta {
 
 export const ROLE_DEFINITIONS: RoleDefinitionMeta[] = [
   {
-    role: 'organization_owner',
-    label: 'Organization owner',
-    tagline: 'Full control over your own company workspace, team roles, API keys, and budgets.',
+    role: 'platform_admin',
+    rank: 5,
+    tierLabel: 'Tier 5 · Platform Governance',
+    scopeBoundary: 'Cross-company infrastructure & compliance oversight only',
+    label: 'Platform administrator',
+    tagline: 'Governs company workspaces (create, suspend, inspect) without touching customer secrets, billing, or approvals.',
     canSummary: [
-      'Create & edit AI assistants, prompts, tools, and knowledge files',
-      'Approve or reject paused sensitive actions',
-      'Set daily/monthly token limits & billing simulation',
-      'Invite teammates, update team roles, manage provider keys & API keys, view audit logs',
+      'Create, inspect, suspend, and reactivate company workspaces across the platform',
+      'Read-only oversight of organization usage, member rosters, traces, and audit logs',
     ],
-    cannotSummary: ['Cannot view or manage other companies / platform tenants'],
+    cannotSummary: [
+      'Cannot view or edit customer secret keys or API keys',
+      'Cannot alter customer AI prompts, tools, approvals, or billing plans',
+    ],
+    permissions: Array.from(ROLE_PERMISSIONS.platform_admin),
+  },
+  {
+    role: 'organization_owner',
+    rank: 4,
+    tierLabel: 'Tier 4 · Workspace Owner',
+    scopeBoundary: 'Full control strictly inside a single company workspace',
+    label: 'Organization owner',
+    tagline: 'Owns your company workspace: team roles (Tiers 1–4), billing limits, encrypted keys, API keys, and approvals.',
+    canSummary: [
+      'Manage company team roles (Tiers 1–4), encrypted provider keys, and automation API keys',
+      'Configure hard token limits, budgets, plans, and simulated billing statements',
+      'Approve or reject paused sensitive actions and configure AI workflows',
+    ],
+    cannotSummary: [
+      'Strictly locked inside one company — cannot view or manage other companies',
+      'Cannot change own role, remove last owner, or modify Platform admins',
+    ],
     permissions: Array.from(ROLE_PERMISSIONS.organization_owner),
   },
   {
     role: 'ai_builder',
+    rank: 3,
+    tierLabel: 'Tier 3 · AI Engineering',
+    scopeBoundary: 'Builds & tests AI agents, prompts, tools, and knowledge inside workspace',
     label: 'AI builder',
-    tagline: 'Builds and tests AI workflows, instructions, tools, and knowledge documents.',
+    tagline: 'Designs assistants, edits instruction history, registers tools, and uploads private company documents.',
     canSummary: [
-      'Create & edit AI assistants and workflow maps',
-      'Write/activate prompt versions, register tools, upload knowledge documents',
-      'Run test workflows & see masked status of provider keys',
+      'Create & edit AI assistants, workflow maps, and versioned prompts',
+      'Register action tools, upload knowledge documents, and run test workflows',
+      'Check AI engine health and masked provider key presence',
     ],
     cannotSummary: [
-      'Cannot approve paused write actions',
-      'Cannot add/remove provider keys, create API keys, change team roles, edit billing, or view audit logs',
+      'Separation of duties: cannot approve own paused write actions',
+      'Cannot add/delete secret keys, create API keys, manage team roles, edit billing, or view audit logs',
     ],
     permissions: Array.from(ROLE_PERMISSIONS.ai_builder),
   },
   {
     role: 'workflow_operator',
+    rank: 2,
+    tierLabel: 'Tier 2 · Daily Operations',
+    scopeBoundary: 'Executes AI workflows & decides human-in-the-loop approvals',
     label: 'Workflow operator',
-    tagline: 'Day-to-day operator who runs AI tasks and reviews paused write actions.',
+    tagline: 'Day-to-day operator who runs workflows and approves or rejects paused sensitive tool actions.',
     canSummary: [
-      'Run AI workflows & inspect step-by-step execution traces',
+      'Run approved AI workflows and inspect step-by-step execution traces',
       'Approve or reject paused sensitive actions with reviewer notes',
-      'View organization usage & quota gauges',
+      'Monitor organization usage quotas',
     ],
     cannotSummary: [
-      'Cannot edit AI instructions, tools, or knowledge files',
-      'Cannot view or edit provider keys, API keys, team roles, billing, or audit logs',
+      'Cannot modify AI prompts, assistants, tools, or company knowledge files',
+      'Cannot access secrets, API keys, team roles, billing, or audit logs',
     ],
     permissions: Array.from(ROLE_PERMISSIONS.workflow_operator),
   },
   {
     role: 'auditor',
+    rank: 1,
+    tierLabel: 'Tier 1 · Compliance Read-Only',
+    scopeBoundary: 'Strict read-only oversight with zero mutations or key visibility',
     label: 'Auditor',
-    tagline: 'Read-only compliance reviewer for oversight, traces, and immutable audit history.',
+    tagline: 'Independent read-only reviewer for execution traces, team roster, usage reports, and immutable audit logs.',
     canSummary: [
-      'Read-only view of agents, prompts, tools, knowledge, traces, approvals, usage, team list, and audit logs',
+      'Read-only inspection of agents, prompts, tools, documents, run traces, usage, team roles, and audit logs',
     ],
     cannotSummary: [
-      'Cannot create, edit, delete, run, approve, or change anything',
-      'Cannot view provider secret keys or organization API keys',
+      'Cannot create, edit, delete, run, approve, or change any setting',
+      'Cannot view provider secret keys or automation API keys',
     ],
     permissions: Array.from(ROLE_PERMISSIONS.auditor),
-  },
-  {
-    role: 'platform_admin',
-    label: 'Platform administrator',
-    tagline: 'Platform-wide governance role for managing all company workspaces.',
-    canSummary: [
-      'Create, inspect, suspend, and reactivate any organization workspace',
-      'Full governance & safety oversight across the platform',
-    ],
-    cannotSummary: ['Should only be assigned to trusted platform operators'],
-    permissions: Array.from(ROLE_PERMISSIONS.platform_admin),
   },
 ];
 

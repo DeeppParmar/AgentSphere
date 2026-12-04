@@ -89,6 +89,24 @@ describe('AgentSphere API, Security & Orchestration Suite', () => {
       .set('Authorization', `Bearer ${admin.token}`);
     assert.equal(admTenants.status, 200);
     assert.ok(admTenants.body.tenants.length >= 2);
+
+    // Clear Platform Admin vs Organization Owner separation: Platform Admin cannot access customer secrets, API keys, billing mutations, or approvals
+    assert.equal(
+      (await request(app).get('/api/v1/providers/secrets').set('Authorization', `Bearer ${admin.token}`)).status,
+      403
+    );
+    assert.equal(
+      (await request(app).get('/api/v1/tenants/api-keys').set('Authorization', `Bearer ${admin.token}`)).status,
+      403
+    );
+    assert.equal(
+      (await request(app).post('/api/v1/usage/billing/simulate').set('Authorization', `Bearer ${admin.token}`).send({ plan: 'starter' })).status,
+      403
+    );
+    assert.equal(
+      (await request(app).post('/api/v1/approvals/11111111-1111-4111-8111-111111111111/decision').set('Authorization', `Bearer ${admin.token}`).send({ decision: 'approved' })).status,
+      403
+    );
   });
 
   it('strictly blocks privilege overrides, self-role changes, API-key escalation, and member/key leaks', async () => {

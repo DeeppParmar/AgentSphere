@@ -51,7 +51,7 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
         meaning: 'Whenever the AI picks this action, it pauses and sends it to the Human Approvals queue.',
       },
     ],
-    accessNote: 'AI builders, Organization owners, and Platform admins can edit assistants; Operators and Auditors view read-only.',
+    accessNote: 'AI builders and Organization owners can edit assistants; Platform admins, Operators, and Auditors view read-only.',
   },
   prompts: {
     pageKey: 'prompts',
@@ -173,7 +173,7 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
         meaning: 'Saved permanently in the audit log alongside your name and timestamp.',
       },
     ],
-    accessNote: 'Workflow operators, Organization owners, and Platform admins can approve or reject. AI builders and Auditors see read-only.',
+    accessNote: 'Workflow operators (Tier 2) and Organization owners (Tier 4) approve or reject; Builders, Auditors, and Platform admins see read-only.',
   },
   usage: {
     pageKey: 'usage',
@@ -195,7 +195,7 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
         meaning: 'Practice invoicing calculated from your real usage counters with zero real charges.',
       },
     ],
-    accessNote: 'Organization owners and Platform admins can change limits and billing plans; all other roles are read-only.',
+    accessNote: 'Organization owners (Tier 4) manage team limits, plans, and simulated statements; all other roles—including Platform admins—view read-only.',
   },
   providers: {
     pageKey: 'providers',
@@ -217,7 +217,7 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
         meaning: 'Backup AI engine that automatically takes over if the main model service has an outage.',
       },
     ],
-    accessNote: 'Organization owners and Platform admins can add/remove keys; AI builders can view masked status only.',
+    accessNote: 'Organization owners (Tier 4) manage encrypted keys; AI builders (Tier 3) view masked key presence; Operators, Auditors, and Platform admins are blocked from vault access.',
   },
   admin: {
     pageKey: 'admin',
@@ -239,6 +239,6 @@ export const SECTION_GUIDES: Record<string, SectionGuideConfig> = {
         meaning: 'Security log where records can only be added—never edited or deleted, even by administrators.',
       },
     ],
-    accessNote: 'Organization owners manage team roles & API keys; Auditors can inspect members & audit logs read-only; Platform admins also manage company workspaces.',
+    accessNote: 'Organization owners (Tier 4) manage company roles (Tiers 1–4) & API keys; Auditors (Tier 1) review members & audit logs read-only; Platform admins (Tier 5) oversee platform workspaces without touching company secrets or keys.',
   },
 };
